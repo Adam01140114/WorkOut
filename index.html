@@ -895,7 +895,6 @@
            <h2>User Profile</h2>
            <div class="user-actions">
              <button class="settings-btn" id="mobileOpenSettings" disabled>Settings</button>
-             <button class="ghost" id="mobileFixLayoutBtn" onclick="emergencyLayoutFix()">Fix Layout</button>
              <button class="danger-btn" id="mobileDeleteAccountBtn">Delete Account</button>
              <button class="logout-btn" id="mobileLogoutBtn">Logout</button>
            </div>
@@ -1044,6 +1043,9 @@
              <option value="month">Month</option>
              <option value="year">Year</option>
            </select>
+         </div>
+         <div class="field">
+           <button class="ghost" type="button" id="settingsFixLayoutBtn" onclick="emergencyLayoutFix()">Fix Layout</button>
          </div>
          <div class="user-actions">
            <button class="primary" id="saveSettings">Save</button>
@@ -2132,11 +2134,7 @@
         errorDiv.classList.add('hidden');
         successDiv.textContent = 'Settings saved successfully!';
         successDiv.classList.remove('hidden');
-        
-        setTimeout(() => {
-          successDiv.classList.add('hidden');
-          hideSettings();
-        }, 2000);
+        hideSettings();
       } catch (error) {
         errorDiv.textContent = error.message;
         errorDiv.classList.remove('hidden');
@@ -4872,9 +4870,9 @@
            const isWeightLiftedReps = weightLiftedChart.options.scales.y.title?.text === 'Reps';
            
            if (filteredWorkout) {
-             // Show only the filtered workout - filter to non-null points so line connects (like calories chart)
+             // Show only the filtered workout - filter to non-null, non-zero points so line connects
              const filteredDataRaw = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, filteredWorkout, isWeightLiftedReps));
-             const filteredIndices = filteredDataRaw.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);
+             const filteredIndices = filteredDataRaw.map((v, i) => (v != null && v > 0) ? i : -1).filter(i => i >= 0);
              const filteredLabels = filteredIndices.map(i => labels[i]);
              const filteredData = filteredIndices.map(i => filteredDataRaw[i]);
              
@@ -4890,37 +4888,30 @@
                pointHoverRadius: 9
              }];
            } else {
-             // Reset to full labels when showing all
-             weightLiftedChart.data.labels = labels;
-             // Show all workouts with different shades of blue
+             // Show all workouts - only show labels where at least one workout has value > 0
              const workoutNames = Object.keys(workoutTypes);
              const blueShades = [
-               '#3b82f6', // Blue 500
-               '#60a5fa', // Blue 400
-               '#93c5fd', // Blue 300
-               '#bfdbfe', // Blue 200
-               '#dbeafe', // Blue 100
-               '#1d4ed8', // Blue 700
-               '#1e40af', // Blue 800
-               '#1e3a8a'  // Blue 900
+               '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#1d4ed8', '#1e40af', '#1e3a8a'
              ];
-             
-             const datasets = workoutNames.map((workoutName, index) => {
-               const workoutData = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isWeightLiftedReps));
-               
-               return {
-                 label: workoutName,
-                 data: workoutData,
-                 borderColor: blueShades[index % blueShades.length],
-                 backgroundColor: blueShades[index % blueShades.length] + '30', // Add transparency
-                 fill: false,
-                 tension: 0.25,
-                 pointRadius: 4,
-                 pointHoverRadius: 7
-               };
-             });
-             
-             weightLiftedChart.data.datasets = datasets;
+             const datasets = workoutNames.map((workoutName, index) => ({
+               label: workoutName,
+               data: labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isWeightLiftedReps)),
+               borderColor: blueShades[index % blueShades.length],
+               backgroundColor: blueShades[index % blueShades.length] + '30',
+               fill: false,
+               tension: 0.25,
+               pointRadius: 4,
+               pointHoverRadius: 7
+             }));
+             const nonZeroIndices = labels.map((_, i) => {
+               const any = datasets.some(ds => { const v = ds.data[i]; return v != null && v > 0; });
+               return any ? i : -1;
+             }).filter(i => i >= 0);
+             weightLiftedChart.data.labels = nonZeroIndices.map(i => labels[i]);
+             weightLiftedChart.data.datasets = datasets.map(ds => ({
+               ...ds,
+               data: nonZeroIndices.map(i => ds.data[i])
+             }));
            }
            
            weightLiftedChart.update();
@@ -4936,9 +4927,9 @@
            const isMobileWeightLiftedReps = mobileWeightLiftedChart.options.scales.y.title?.text === 'Reps';
            
            if (filteredWorkout) {
-             // Show only the filtered workout - filter to non-null points so line connects (like calories chart)
+             // Show only the filtered workout - filter to non-null, non-zero points so line connects
              const mobileFilteredDataRaw = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, filteredWorkout, isMobileWeightLiftedReps));
-             const mobileFilteredIndices = mobileFilteredDataRaw.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);
+             const mobileFilteredIndices = mobileFilteredDataRaw.map((v, i) => (v != null && v > 0) ? i : -1).filter(i => i >= 0);
              const mobileFilteredLabels = mobileFilteredIndices.map(i => labels[i]);
              const mobileFilteredData = mobileFilteredIndices.map(i => mobileFilteredDataRaw[i]);
              
@@ -4954,65 +4945,44 @@
                pointHoverRadius: 9
              }];
            } else {
-             // Reset to full labels when showing all
-             mobileWeightLiftedChart.data.labels = labels;
-             // Show all workouts with different shades of blue
+             // Show all workouts - only show labels where at least one workout has value > 0
              const workoutNames = Object.keys(workoutTypes);
              const blueShades = [
-               '#3b82f6', // Blue 500
-               '#60a5fa', // Blue 400
-               '#93c5fd', // Blue 300
-               '#bfdbfe', // Blue 200
-               '#dbeafe', // Blue 100
-               '#1d4ed8', // Blue 700
-               '#1e40af', // Blue 800
-               '#1e3a8a'  // Blue 900
+               '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#1d4ed8', '#1e40af', '#1e3a8a'
              ];
-             
-             const mobileDatasets = workoutNames.map((workoutName, index) => {
-               const mobileWorkoutData = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isMobileWeightLiftedReps));
-               
-               return {
-                 label: workoutName,
-                 data: mobileWorkoutData,
-                 borderColor: blueShades[index % blueShades.length],
-                 backgroundColor: blueShades[index % blueShades.length] + '30', // Add transparency
-                 fill: false,
-                 tension: 0.25,
-                 pointRadius: 4,
-                 pointHoverRadius: 7
-               };
-             });
-             
-             mobileWeightLiftedChart.data.datasets = mobileDatasets;
+             const mobileDatasets = workoutNames.map((workoutName, index) => ({
+               label: workoutName,
+               data: labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isMobileWeightLiftedReps)),
+               borderColor: blueShades[index % blueShades.length],
+               backgroundColor: blueShades[index % blueShades.length] + '30',
+               fill: false,
+               tension: 0.25,
+               pointRadius: 4,
+               pointHoverRadius: 7
+             }));
+             const mobileNonZeroIndices = labels.map((_, i) => {
+               const any = mobileDatasets.some(ds => { const v = ds.data[i]; return v != null && v > 0; });
+               return any ? i : -1;
+             }).filter(i => i >= 0);
+             mobileWeightLiftedChart.data.labels = mobileNonZeroIndices.map(i => labels[i]);
+             mobileWeightLiftedChart.data.datasets = mobileDatasets.map(ds => ({
+               ...ds,
+               data: mobileNonZeroIndices.map(i => ds.data[i])
+             }));
            }
            
            mobileWeightLiftedChart.update();
 
-           // ----- Weight charts -----
+           // ----- Weight charts (always day mode) -----
            if (userProfile) {
-             let wLabels, wActual, wProjected, wLabelsMobile, wActualMobile, wProjectedMobile;
-             if (scale === 'day') {
-               const out = computeWeightSeries(weightByDate, 3);
-               const outMobile = computeWeightSeries(weightByDate, 7);
-               wLabels = out.labels;
-               wActual = out.actual;
-               wProjected = out.projected;
-               wLabelsMobile = outMobile.labels;
-               wActualMobile = outMobile.actual;
-               wProjectedMobile = outMobile.projected;
-             } else {
-               wLabels = labels;
-               wLabelsMobile = labels;
-               wActual = labels.map(bucket => {
-                 const dates = allDates.filter(d => getBucketKey(d, scale) === bucket).sort();
-                 const lastDate = dates[dates.length - 1];
-                 return (lastDate && weightByDate[lastDate] != null) ? weightByDate[lastDate] : null;
-               });
-               wActualMobile = wActual;
-               wProjected = new Array(labels.length).fill(null);
-               wProjectedMobile = new Array(labels.length).fill(null);
-             }
+             const out = computeWeightSeries(weightByDate, 3);
+             const outMobile = computeWeightSeries(weightByDate, 7);
+             const wLabels = out.labels;
+             const wActual = out.actual;
+             const wProjected = out.projected;
+             const wLabelsMobile = outMobile.labels;
+             const wActualMobile = outMobile.actual;
+             const wProjectedMobile = outMobile.projected;
 
              // Calculate Y-axis range based on weight data and goal (y-min = goal - 10 when goal set)
              const allWeightValues = [...wActualMobile, ...wProjectedMobile].filter(w => w !== null && !isNaN(w));
@@ -5038,13 +5008,11 @@
                mobileWeightChart.options.scales.y.max = yMax;
              }
 
-             // desktop (3 projected days when scale is day)
+             // desktop (always day scale for weight trajectory)
              weightChart.data.labels = wLabels;
              const isWeightFat = weightChart.options.scales.y.title?.text === 'Fat Loss (lbs)';
              if (isWeightFat) {
-               const perDay = scale === 'day'
-                 ? wLabels.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500)
-                 : burned.map(b => b / 3500);
+               const perDay = wLabels.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500);
                weightChart.data.datasets[0].data = perDay;
                weightChart.data.datasets[1].data = perDay;
              } else {
@@ -5053,13 +5021,11 @@
              }
              weightChart.update();
 
-             // mobile (7 projected days when scale is day)
+             // mobile (always day scale for weight trajectory)
              mobileWeightChart.data.labels = wLabelsMobile;
              const isMobileWeightFat = mobileWeightChart.options.scales.y.title?.text === 'Fat Loss (lbs)';
              if (isMobileWeightFat) {
-               const perDay = scale === 'day'
-                 ? wLabelsMobile.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500)
-                 : burned.map(b => b / 3500);
+               const perDay = wLabelsMobile.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500);
                mobileWeightChart.data.datasets[0].data = perDay;
                mobileWeightChart.data.datasets[1].data = perDay;
              } else {
