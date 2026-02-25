@@ -895,7 +895,7 @@
            <h2>User Profile</h2>
            <div class="user-actions">
              <button class="settings-btn" id="mobileOpenSettings" disabled>Settings</button>
-             <button class="ghost" id="mobileFixLayoutBtn" style="display: none;" onclick="emergencyLayoutFix()">Fix Layout</button>
+             <button class="ghost" id="mobileFixLayoutBtn" onclick="emergencyLayoutFix()">Fix Layout</button>
              <button class="danger-btn" id="mobileDeleteAccountBtn">Delete Account</button>
              <button class="logout-btn" id="mobileLogoutBtn">Logout</button>
            </div>
@@ -1034,6 +1034,15 @@
            <select id="settingsTheme">
              <option value="dark">Dark Mode</option>
              <option value="light">Light Mode</option>
+           </select>
+         </div>
+         <div class="field">
+           <label class="label" for="settingsTimescale">Default timescale</label>
+           <select id="settingsTimescale">
+             <option value="day">Day</option>
+             <option value="week">Week</option>
+             <option value="month">Month</option>
+             <option value="year">Year</option>
            </select>
          </div>
          <div class="user-actions">
@@ -1972,6 +1981,7 @@
       document.getElementById('settingsHeightIn').value = userProfile.heightIn || '';
       document.getElementById('settingsWeight').value = userProfile.weight || '';
       document.getElementById('settingsTheme').value = currentTheme || 'dark';
+      document.getElementById('settingsTimescale').value = defaultTimescale || 'day';
       
       const settingsModal = document.getElementById('settingsModal');
       settingsModal.classList.remove('hidden');
@@ -2090,6 +2100,7 @@
       const heightIn = +document.getElementById('settingsHeightIn').value;
       const weight = +document.getElementById('settingsWeight').value;
       const theme = document.getElementById('settingsTheme').value;
+      const timescale = document.getElementById('settingsTimescale').value;
       const errorDiv = document.getElementById('settingsError');
       const successDiv = document.getElementById('settingsSuccess');
 
@@ -2104,8 +2115,10 @@
         const bmr = calcBMR(age, weight, heightFt, heightIn);
         userProfile = { ...userProfile, age, heightFt, heightIn, weight, bmr };
         currentTheme = theme;
+        defaultTimescale = timescale;
         
         await db.collection('users').doc(currentUser.uid).update(userProfile);
+        await saveUserData();
         
                  // Update BMR calculation
          renderBMR(age, weight, heightFt, heightIn);
@@ -2307,6 +2320,7 @@
            customFoods = data.customFoods || {};
            weightLoggingClosed = data.weightLoggingClosed || {};
            currentTheme = data.currentTheme || 'dark';
+           defaultTimescale = data.defaultTimescale || 'day';
            customTitles = data.customTitles || {};
            lastTreadmillInputs = data.lastTreadmillInputs || {speed: 3.5, incline: 7.5, duration: 30};
            lastStairsInputs = data.lastStairsInputs || {duration: 20, intensity: '8.8', customMet: null};
@@ -2427,6 +2441,7 @@
            customFoods,
            weightLoggingClosed,
            currentTheme,
+           defaultTimescale,
            customTitles,
            streakData: streakDataForStorage,
            lastTreadmillInputs,
@@ -3645,6 +3660,7 @@
      let customFoods={};     // custom food name -> {name, calories, icon}
      let weightLoggingClosed={}; // date -> whether weight logging was closed for that date
      let currentTheme = 'dark'; // current theme setting
+     let defaultTimescale = 'day'; // chart aggregation: day | week | month | year, persisted to Firebase
      
      // ===== Streak Tracking =====
     let streakData = {
@@ -3831,6 +3847,60 @@
           }
           
           return allDates;
+         }
+
+         function getBucketKey(dateStr, scale) {
+           if (scale === 'day') return dateStr;
+           if (scale === 'month') return dateStr.slice(0, 7);
+           if (scale === 'year') return dateStr.slice(0, 4);
+           if (scale === 'week') {
+             const [y, m, d] = dateStr.split('-').map(Number);
+             const date = new Date(y, m - 1, d);
+             date.setHours(0, 0, 0, 0);
+             date.setDate(date.getDate() + 4 - (date.getDay() || 7));
+             const yearStart = new Date(date.getFullYear(), 0, 1);
+             const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+             const wk = weekNo < 10 ? '0' + weekNo : '' + weekNo;
+             return date.getFullYear() + '-W' + wk;
+           }
+           return dateStr;
+         }
+
+         function getSortedBucketLabels() {
+           const allDates = getAllDates();
+           if (defaultTimescale === 'day') return allDates;
+           const scale = defaultTimescale;
+           const buckets = new Set();
+           allDates.forEach(d => buckets.add(getBucketKey(d, scale)));
+           return Array.from(buckets).sort();
+         }
+
+         function getWeightLiftedForLabel(label, scale, allDates, workoutName, isReps) {
+           if (scale === 'day') {
+             const weightLiftedData = weightLiftedByDate[label];
+             if (!weightLiftedData) return null;
+             let totalValue = 0;
+             Object.values(weightLiftedData).forEach(workout => {
+               if (workout.workoutName === workoutName) {
+                 if (isReps && workout.reps) totalValue += workout.reps;
+                 else if (!isReps && workout.weight && workout.reps) totalValue += workout.weight * workout.reps;
+               }
+             });
+             return totalValue > 0 ? totalValue : null;
+           }
+           const dates = allDates.filter(d => getBucketKey(d, scale) === label);
+           let total = 0;
+           dates.forEach(d => {
+             const weightLiftedData = weightLiftedByDate[d];
+             if (!weightLiftedData) return;
+             Object.values(weightLiftedData).forEach(workout => {
+               if (workout.workoutName === workoutName) {
+                 if (isReps && workout.reps) total += workout.reps;
+                 else if (!isReps && workout.weight && workout.reps) total += workout.weight * workout.reps;
+               }
+             });
+           });
+           return total > 0 ? total : null;
          }
 
          function computeFoodCaloriesForDate(d){
@@ -4716,16 +4786,48 @@
      }
 
          function updateCharts(){
-           const labels = getAllDates();
+           const scale = defaultTimescale;
+           const allDates = getAllDates();
+           let labels, burned, foodCalories, deficit, workoutPerDay;
 
-           // calories burned per day
-           const burned = labels.map(d => (basalByDate[d] || 0) + (activityByDate[d] || 0));
-
-           // calories eaten per day, now includes ALL foods
-           const foodCalories = labels.map(d => computeFoodCaloriesForDate(d));
-
-           // deficit = burned minus eaten
-           const deficit = labels.map((_, i) => burned[i] - foodCalories[i]);
+           if (scale === 'day') {
+             labels = allDates;
+             burned = labels.map(d => (basalByDate[d] || 0) + (activityByDate[d] || 0));
+             foodCalories = labels.map(d => computeFoodCaloriesForDate(d));
+             deficit = labels.map((_, i) => burned[i] - foodCalories[i]);
+             workoutPerDay = labels.map(d => {
+               let t = 0;
+               const w = workoutDataByDate[d];
+               if (w?.treadmill?.calories) t += w.treadmill.calories;
+               if (w?.stairs?.calories) t += w.stairs.calories;
+               if (w?.hiking?.calories) t += w.hiking.calories;
+               if (w?.mountainBiking?.calories) t += w.mountainBiking.calories;
+               return t;
+             });
+           } else {
+             labels = getSortedBucketLabels();
+             burned = labels.map(bucket => {
+               const dates = allDates.filter(d => getBucketKey(d, scale) === bucket);
+               return dates.reduce((s, d) => s + (basalByDate[d] || 0) + (activityByDate[d] || 0), 0);
+             });
+             foodCalories = labels.map(bucket => {
+               const dates = allDates.filter(d => getBucketKey(d, scale) === bucket);
+               return dates.reduce((s, d) => s + computeFoodCaloriesForDate(d), 0);
+             });
+             deficit = burned.map((b, i) => b - foodCalories[i]);
+             workoutPerDay = labels.map(bucket => {
+               const dates = allDates.filter(d => getBucketKey(d, scale) === bucket);
+               return dates.reduce((s, d) => {
+                 let t = 0;
+                 const w = workoutDataByDate[d];
+                 if (w?.treadmill?.calories) t += w.treadmill.calories;
+                 if (w?.stairs?.calories) t += w.stairs.calories;
+                 if (w?.hiking?.calories) t += w.hiking.calories;
+                 if (w?.mountainBiking?.calories) t += w.mountainBiking.calories;
+                 return s + t;
+               }, 0);
+             });
+           }
 
            // ----- Total chart (desktop) -----
            totalChart.data.labels = labels;
@@ -4749,18 +4851,7 @@
            }
            mobileTotalChart.update();
 
-           // ----- Workout charts -----
-           const workoutPerDay = labels.map(d => {
-             let t = 0;
-             const w = workoutDataByDate[d];
-             // Use cumulative calories for each workout type
-             if (w?.treadmill?.calories) t += w.treadmill.calories;
-             if (w?.stairs?.calories)    t += w.stairs.calories;
-             if (w?.hiking?.calories)    t += w.hiking.calories;
-             if (w?.mountainBiking?.calories) t += w.mountainBiking.calories;
-             return t;
-           });
-
+           // ----- Workout charts ----- (workoutPerDay already computed above by timescale)
            // Filter to only show non-zero points on calories burnt graph
            const nonZeroIndices = workoutPerDay.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
            const workoutLabels = nonZeroIndices.map(i => labels[i]);
@@ -4782,22 +4873,7 @@
            
            if (filteredWorkout) {
              // Show only the filtered workout - filter to non-null points so line connects (like calories chart)
-             const filteredDataRaw = labels.map(d => {
-               const weightLiftedData = weightLiftedByDate[d];
-               if (!weightLiftedData) return null;
-               
-               let totalValue = 0;
-               Object.values(weightLiftedData).forEach(workout => {
-                 if (workout.workoutName === filteredWorkout) {
-                   if (isWeightLiftedReps && workout.reps) {
-                     totalValue += workout.reps;
-                   } else if (!isWeightLiftedReps && workout.weight && workout.reps) {
-                     totalValue += workout.weight * workout.reps;
-                   }
-                 }
-               });
-               return totalValue > 0 ? totalValue : null;
-             });
+             const filteredDataRaw = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, filteredWorkout, isWeightLiftedReps));
              const filteredIndices = filteredDataRaw.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);
              const filteredLabels = filteredIndices.map(i => labels[i]);
              const filteredData = filteredIndices.map(i => filteredDataRaw[i]);
@@ -4830,22 +4906,7 @@
              ];
              
              const datasets = workoutNames.map((workoutName, index) => {
-               const workoutData = labels.map(d => {
-                 const weightLiftedData = weightLiftedByDate[d];
-                 if (!weightLiftedData) return null;
-                 
-                 let totalValue = 0;
-                 Object.values(weightLiftedData).forEach(workout => {
-                   if (workout.workoutName === workoutName) {
-                     if (isWeightLiftedReps && workout.reps) {
-                       totalValue += workout.reps;
-                     } else if (!isWeightLiftedReps && workout.weight && workout.reps) {
-                       totalValue += workout.weight * workout.reps;
-                     }
-                   }
-                 });
-                 return totalValue > 0 ? totalValue : null;
-               });
+               const workoutData = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isWeightLiftedReps));
                
                return {
                  label: workoutName,
@@ -4876,22 +4937,7 @@
            
            if (filteredWorkout) {
              // Show only the filtered workout - filter to non-null points so line connects (like calories chart)
-             const mobileFilteredDataRaw = labels.map(d => {
-               const weightLiftedData = weightLiftedByDate[d];
-               if (!weightLiftedData) return null;
-               
-               let totalValue = 0;
-               Object.values(weightLiftedData).forEach(workout => {
-                 if (workout.workoutName === filteredWorkout) {
-                   if (isMobileWeightLiftedReps && workout.reps) {
-                     totalValue += workout.reps;
-                   } else if (!isMobileWeightLiftedReps && workout.weight && workout.reps) {
-                     totalValue += workout.weight * workout.reps;
-                   }
-                 }
-               });
-               return totalValue > 0 ? totalValue : null;
-             });
+             const mobileFilteredDataRaw = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, filteredWorkout, isMobileWeightLiftedReps));
              const mobileFilteredIndices = mobileFilteredDataRaw.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);
              const mobileFilteredLabels = mobileFilteredIndices.map(i => labels[i]);
              const mobileFilteredData = mobileFilteredIndices.map(i => mobileFilteredDataRaw[i]);
@@ -4924,22 +4970,7 @@
              ];
              
              const mobileDatasets = workoutNames.map((workoutName, index) => {
-               const mobileWorkoutData = labels.map(d => {
-                 const weightLiftedData = weightLiftedByDate[d];
-                 if (!weightLiftedData) return null;
-                 
-                 let totalValue = 0;
-                 Object.values(weightLiftedData).forEach(workout => {
-                   if (workout.workoutName === workoutName) {
-                     if (isMobileWeightLiftedReps && workout.reps) {
-                       totalValue += workout.reps;
-                     } else if (!isMobileWeightLiftedReps && workout.weight && workout.reps) {
-                       totalValue += workout.weight * workout.reps;
-                     }
-                   }
-                 });
-                 return totalValue > 0 ? totalValue : null;
-               });
+               const mobileWorkoutData = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isMobileWeightLiftedReps));
                
                return {
                  label: workoutName,
@@ -4960,11 +4991,28 @@
 
            // ----- Weight charts -----
            if (userProfile) {
-             // Desktop: 3 projected days; Mobile: 7 projected days
-             const { labels: wLabels, actual: wActual, projected: wProjected } =
-               computeWeightSeries(weightByDate, 3);
-             const { labels: wLabelsMobile, actual: wActualMobile, projected: wProjectedMobile } =
-               computeWeightSeries(weightByDate, 7);
+             let wLabels, wActual, wProjected, wLabelsMobile, wActualMobile, wProjectedMobile;
+             if (scale === 'day') {
+               const out = computeWeightSeries(weightByDate, 3);
+               const outMobile = computeWeightSeries(weightByDate, 7);
+               wLabels = out.labels;
+               wActual = out.actual;
+               wProjected = out.projected;
+               wLabelsMobile = outMobile.labels;
+               wActualMobile = outMobile.actual;
+               wProjectedMobile = outMobile.projected;
+             } else {
+               wLabels = labels;
+               wLabelsMobile = labels;
+               wActual = labels.map(bucket => {
+                 const dates = allDates.filter(d => getBucketKey(d, scale) === bucket).sort();
+                 const lastDate = dates[dates.length - 1];
+                 return (lastDate && weightByDate[lastDate] != null) ? weightByDate[lastDate] : null;
+               });
+               wActualMobile = wActual;
+               wProjected = new Array(labels.length).fill(null);
+               wProjectedMobile = new Array(labels.length).fill(null);
+             }
 
              // Calculate Y-axis range based on weight data and goal (y-min = goal - 10 when goal set)
              const allWeightValues = [...wActualMobile, ...wProjectedMobile].filter(w => w !== null && !isNaN(w));
@@ -4990,11 +5038,13 @@
                mobileWeightChart.options.scales.y.max = yMax;
              }
 
-             // desktop (3 projected days)
+             // desktop (3 projected days when scale is day)
              weightChart.data.labels = wLabels;
              const isWeightFat = weightChart.options.scales.y.title?.text === 'Fat Loss (lbs)';
              if (isWeightFat) {
-               const perDay = wLabels.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500);
+               const perDay = scale === 'day'
+                 ? wLabels.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500)
+                 : burned.map(b => b / 3500);
                weightChart.data.datasets[0].data = perDay;
                weightChart.data.datasets[1].data = perDay;
              } else {
@@ -5003,11 +5053,13 @@
              }
              weightChart.update();
 
-             // mobile (7 projected days)
+             // mobile (7 projected days when scale is day)
              mobileWeightChart.data.labels = wLabelsMobile;
              const isMobileWeightFat = mobileWeightChart.options.scales.y.title?.text === 'Fat Loss (lbs)';
              if (isMobileWeightFat) {
-               const perDay = wLabelsMobile.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500);
+               const perDay = scale === 'day'
+                 ? wLabelsMobile.map(d => ((basalByDate[d] || 0) + (activityByDate[d] || 0)) / 3500)
+                 : burned.map(b => b / 3500);
                mobileWeightChart.data.datasets[0].data = perDay;
                mobileWeightChart.data.datasets[1].data = perDay;
              } else {
@@ -6218,11 +6270,7 @@
       
       document.getElementById('workoutEntryResult').innerHTML = `<div class='math'>Logged: ${weight} lbs × ${reps} reps</div>`;
       triggerWorkoutConfetti(document.getElementById('workoutEntrySubmit'));
-      
-      // Close modal after a short delay
-      setTimeout(() => {
-        hideWorkoutEntryModal();
-      }, 2000);
+      hideWorkoutEntryModal();
     });
     
     document.getElementById('cancelWorkoutEntry').addEventListener('click', hideWorkoutEntryModal);
@@ -6310,11 +6358,7 @@
       
       document.getElementById('mobileWorkoutEntryResult').innerHTML = `<div class='math'>Logged: ${weight} lbs × ${reps} reps</div>`;
       triggerWorkoutConfetti(document.getElementById('mobileWorkoutEntrySubmit'));
-      
-      // Close modal after a short delay
-      setTimeout(() => {
-        hideMobileWorkoutEntryModal();
-      }, 2000);
+      hideMobileWorkoutEntryModal();
     });
     
     document.getElementById('mobileCancelWorkoutEntry').addEventListener('click', hideMobileWorkoutEntryModal);
