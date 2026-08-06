@@ -30,7 +30,6 @@
     .field{margin-bottom:12px;text-align:left}
     .label{font-size:14px;color:var(--muted);margin-bottom:4px;display:block;text-align:left}
     input, select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#0e141b;color:var(--text)}
-    #mobileHintensity,#mobileMbintensity{min-height:4.8em;padding:24px 12px;font-size:16px}
     #mobileWorkoutDate,#mobileWorkoutWeight,#mobileWorkoutReps{min-height:3.2em;padding:18px 14px;font-size:18px}
     input[type="date"]{cursor:pointer;-webkit-appearance:none;-moz-appearance:none;appearance:none}
     input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1}
@@ -47,7 +46,62 @@
     .no-data-message{text-align:center;padding:20px;color:var(--muted)}
     .menu-tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border:1px solid rgba(255,255,255,.15);border-radius:14px;background:#0e141b;cursor:pointer}
     .menu-emoji{font-size:28px}
+    .menu-image{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block}
+    .menu-icon-wrap{display:flex;align-items:center;justify-content:center;min-height:40px}
+    .chart-subtitle{text-align:center;color:var(--muted);font-size:13px;margin:-8px 0 12px;font-weight:500}
+    .weight-projection-badge{
+      display:flex;align-items:center;justify-content:center;gap:10px;
+      margin:-4px auto 14px;padding:10px 16px;max-width:320px;
+      background:linear-gradient(135deg,rgba(96,165,250,.12),rgba(110,231,183,.1));
+      border:1px solid rgba(96,165,250,.25);border-radius:14px;color:var(--text);font-size:14px
+    }
+    .weight-projection-badge .proj-icon{font-size:22px;line-height:1}
+    .weight-projection-badge .proj-value{font-weight:700;color:#6ee7b7;font-size:16px}
+    .weight-projection-badge .proj-label{color:var(--muted);font-size:12px}
+    .goal-module{
+      --goal-progress:0;
+      position:relative;margin:16px 0 18px;padding:16px;border-radius:14px;overflow:hidden;
+      background:#1a1f27;
+      border:1px solid rgba(255,255,255,.12);
+      transition:border-color .45s ease,box-shadow .45s ease;
+    }
+    .goal-module::before{
+      content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+      background:linear-gradient(145deg,#5c4210,#fbbf24 55%,#f59e0b);
+      opacity:calc(var(--goal-progress) * 0.0065);
+      transition:opacity .45s ease;
+    }
+    .goal-module > *{position:relative;z-index:1}
+    .goal-module-title{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      font-size:15px;font-weight:700;margin-bottom:10px;color:#9ca3af;
+      transition:color .45s ease;
+    }
+    .goal-module-title .goal-pct{font-size:13px;font-weight:600;color:#9ca3af;transition:color .45s ease}
+    .goal-module .label{transition:color .45s ease}
+    .goal-progress-track{
+      height:10px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:12px;
+    }
+    .goal-progress-bar{
+      height:100%;width:0%;border-radius:6px;
+      background:linear-gradient(90deg,#fbbf24,#f59e0b,#f97316);
+      box-shadow:0 0 10px rgba(251,191,36,.45);
+      transition:width .5s ease;
+    }
+    .goal-progress-meta{
+      display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#9ca3af;
+      transition:color .45s ease;
+    }
+    .goal-module.goal-complete{
+      border-color:rgba(251,191,36,.7);
+      box-shadow:0 0 28px rgba(251,191,36,.38);
+    }
+    .goal-module.goal-complete .goal-module-title,
+    .goal-module.goal-complete .goal-module-title .goal-pct,
+    .goal-module.goal-complete .label,
+    .goal-module.goal-complete .goal-progress-meta{color:#fde68a}
     .row{display:flex;gap:8px;justify-content:flex-start}
+    #mobileHintensity,#mobileMbintensity,#mobileEllintensity{min-height:4.8em;padding:24px 12px;font-size:16px}
     
     /* Modal Styles */
     .modal-overlay {
@@ -834,13 +888,14 @@
            <br>
            
            <h2 style="cursor: pointer;" id="mobileWeightLiftedTitle" title="Double-click to set custom title">Weight Lifted</h2>
+           <p class="chart-subtitle" id="mobileWeightLiftedSubtitle">(All Workouts)</p>
            <canvas id="mobileWeightLiftedChart" height="200"></canvas>
            <button class="ghost hidden" id="mobileToggleWeightLiftedReps">Show Reps Instead</button>
            <div style="text-align: center; margin: 10px 0;">
-             <button class="primary" id="mobileShowWeightLiftedWorkouts" style="padding: 12px 18px; font-size: 15px;">Show Workouts</button>
+             <button class="primary hidden" id="mobileShowWeightLiftedWorkouts" style="padding: 12px 18px; font-size: 15px;">Hide Workouts</button>
            </div>
            <br>
-           <div id="mobileWorkoutContainer" class="workout-container hidden">
+           <div id="mobileWorkoutContainer" class="workout-container">
              <h3 style="text-align: center; color: white; font-size: 24px; margin: 0 0 16px 0; font-weight: 600;">My Workouts</h3>
              <div id="mobileWorkoutMenu" class="menu-grid">
                <!-- Workout buttons will be dynamically added here -->
@@ -860,6 +915,13 @@
            <br>
            
            <h2>Weight Trajectory</h2>
+           <div class="weight-projection-badge" id="mobileWeightProjectionBadge">
+             <span class="proj-icon">📉</span>
+             <div>
+               <div class="proj-label">Projected in 3 days</div>
+               <div class="proj-value" id="mobileWeightProjectionValue">—</div>
+             </div>
+           </div>
            <canvas id="mobileWeightChart" height="200"></canvas>
            <button class="ghost hidden" id="mobileToggleWeightFat">Show Fat Loss</button>
            <button class="primary" id="mobileAddWeightBtn" style="padding: 12px 18px; font-size: 15px;">Edit Weight</button>
@@ -868,29 +930,27 @@
        </div>
 
        <br><br>
-       <!-- Slide 2: Calories Burned With Workouts -->
+       <!-- Slide 2: Calorie Deficit + Foods -->
        <div class="mobile-slide next" id="mobile-slide-2">
          <div class="mobile-slide-content">
           <h2>Total Calorie Deficit</h2>
           <canvas id="mobileTotalChart" height="200"></canvas>
           <button class="ghost" id="mobileToggleFat">Show More</button>
           <button class="primary" id="mobileAddCaloriesBtn">Add Calories</button>
+
+          <br><br>
+          <hr style="border: none; height: 1px; background: rgba(255,255,255,0.1); margin: 20px 0;">
+          <br>
+
+          <h2>My Foods</h2>
+          <canvas id="mobileFoodChart" height="200"></canvas>
+          <button class="ghost" id="mobileToggleFoodDetail">Show More</button>
+          <button class="primary" id="mobileShowFoods">Show Foods</button>
          </div>
        </div>
 
-       <!-- Slide 3: Foods Eaten -->
+       <!-- Slide 3: User Profile -->
        <div class="mobile-slide next" id="mobile-slide-3">
-         <div class="mobile-slide-content">
-           <h2>Foods Eaten</h2>
-           <canvas id="mobileFoodChart" height="200"></canvas>
-           <button class="ghost" id="mobileToggleFoodDetail">Show More</button>
-           <button class="primary" id="mobileShowFoods">Show Foods</button>
-         </div>
-       </div>
-
-
-       <!-- Slide 5: User Profile -->
-       <div class="mobile-slide next" id="mobile-slide-4">
          <div class="mobile-slide-content">
            <h2>User Profile</h2>
            <div class="user-actions">
@@ -908,7 +968,6 @@
         </div>
         <div class="mobile-indicators">
           <div class="mobile-indicator active"></div>
-          <div class="mobile-indicator"></div>
           <div class="mobile-indicator"></div>
           <div class="mobile-indicator"></div>
         </div>
@@ -1178,6 +1237,10 @@
             <div class="menu-emoji">🚵</div>
             <div>Mountain Biking</div>
           </div>
+          <div class="menu-tile" id="mobileOpenElliptical">
+            <div class="menu-emoji">🤸</div>
+            <div>Elliptical</div>
+          </div>
         </div>
          <div class="user-actions">
            <button class="ghost" id="closeMobileWorkoutMenu">Close</button>
@@ -1332,6 +1395,46 @@
       </div>
     </div>
 
+    <!-- Mobile Elliptical Modal -->
+    <div id="mobileEllipticalModal" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-icon">🤸</div>
+          <div>
+            <h3 class="modal-title">Elliptical Calories</h3>
+            <p class="modal-subtitle">MET Method</p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="mobileElldate">Date</label>
+          <input id="mobileElldate" type="date" />
+        </div>
+        <div class="field">
+          <label class="label" for="mobileElldur">Duration (min)</label>
+          <input id="mobileElldur" type="number" placeholder="30" />
+        </div>
+        <div class="field">
+          <label class="label" for="mobileEllintensity">Intensity</label>
+          <select id="mobileEllintensity">
+            <option value="5">Easy · 5 MET</option>
+            <option value="7" selected>Moderate · 7 MET</option>
+            <option value="9">Hard · 9 MET</option>
+            <option value="11">Vigorous · 11 MET</option>
+            <option value="custom">Custom MET</option>
+          </select>
+        </div>
+        <div class="field hidden" id="mobileEllCustomMetField">
+          <label class="label" for="mobileEllscustom">Custom MET</label>
+          <input id="mobileEllscustom" type="number" step="0.1" placeholder="8" />
+        </div>
+        <div class="result" id="mobileEllresult"></div>
+        <div class="user-actions">
+          <button class="primary" id="mobileEllcalc" style="padding: 12px 18px; font-size: 15px;">Log Calories</button>
+          <button class="ghost" id="closeMobileElliptical" style="padding: 12px 18px; font-size: 15px;">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Mobile Food Menu Modal -->
      <div id="mobileFoodModal" class="modal-overlay hidden">
        <div class="modal">
@@ -1378,6 +1481,10 @@
            <label class="label" for="mobileCustomFoodCalories">Calories</label>
            <input id="mobileCustomFoodCalories" type="number" placeholder="350" />
          </div>
+         <div class="field">
+           <label class="label" for="mobileCustomFoodImageUrl">Image URL (optional)</label>
+           <input id="mobileCustomFoodImageUrl" type="url" placeholder="https://example.com/food.jpg" />
+         </div>
          <div class="result" id="mobileCustomFoodResult"></div>
          <div class="user-actions">
            <button class="primary" id="mobileCustomFoodCalc">Add Food</button>
@@ -1400,6 +1507,10 @@
          <div class="field">
            <label class="label" for="workoutName">Workout Name</label>
            <input id="workoutName" type="text" placeholder="e.g., Bench Press" />
+         </div>
+         <div class="field">
+           <label class="label" for="workoutImageUrl">Image URL (optional)</label>
+           <input id="workoutImageUrl" type="url" placeholder="https://example.com/workout.jpg" />
          </div>
          <div class="result" id="workoutResult"></div>
          <div class="user-actions">
@@ -1431,6 +1542,23 @@
            <label class="label" for="workoutReps">Reps</label>
            <input id="workoutReps" type="number" placeholder="Enter reps" />
          </div>
+         <div class="goal-module" id="workoutGoalModule">
+           <div class="goal-module-title">
+             <span>🎯 Today's Goal</span>
+             <span class="goal-pct" id="workoutGoalPct">0%</span>
+           </div>
+           <div class="field" style="margin-bottom:8px">
+             <label class="label" for="workoutGoalAmount">Goal volume (weight × reps)</label>
+             <input id="workoutGoalAmount" type="number" min="1" step="1" placeholder="e.g., 5000" />
+           </div>
+           <div class="goal-progress-track">
+             <div class="goal-progress-bar" id="workoutGoalBar"></div>
+           </div>
+           <div class="goal-progress-meta">
+             <span id="workoutGoalCurrent">0 lbs</span>
+             <span id="workoutGoalTarget">Goal: —</span>
+           </div>
+         </div>
          <div class="result" id="workoutEntryResult"></div>
          <div class="user-actions">
            <button class="primary" id="workoutEntrySubmit">Log Workout</button>
@@ -1452,6 +1580,10 @@
          <div class="field">
            <label class="label" for="mobileWorkoutName">Workout Name</label>
            <input id="mobileWorkoutName" type="text" placeholder="e.g., Bench Press" />
+         </div>
+         <div class="field">
+           <label class="label" for="mobileWorkoutImageUrl">Image URL (optional)</label>
+           <input id="mobileWorkoutImageUrl" type="url" placeholder="https://example.com/workout.jpg" />
          </div>
          <div class="result" id="mobileWorkoutResult"></div>
          <div class="user-actions">
@@ -1482,6 +1614,23 @@
          <div class="field">
            <label class="label" for="mobileWorkoutReps">Reps</label>
            <input id="mobileWorkoutReps" type="number" placeholder="Enter reps" />
+         </div>
+         <div class="goal-module" id="mobileWorkoutGoalModule">
+           <div class="goal-module-title">
+             <span>🎯 Today's Goal</span>
+             <span class="goal-pct" id="mobileWorkoutGoalPct">0%</span>
+           </div>
+           <div class="field" style="margin-bottom:8px">
+             <label class="label" for="mobileWorkoutGoalAmount">Goal volume (weight × reps)</label>
+             <input id="mobileWorkoutGoalAmount" type="number" min="1" step="1" placeholder="e.g., 5000" />
+           </div>
+           <div class="goal-progress-track">
+             <div class="goal-progress-bar" id="mobileWorkoutGoalBar"></div>
+           </div>
+           <div class="goal-progress-meta">
+             <span id="mobileWorkoutGoalCurrent">0 lbs</span>
+             <span id="mobileWorkoutGoalTarget">Goal: —</span>
+           </div>
          </div>
          <div class="result" id="mobileWorkoutEntryResult"></div>
          <div class="user-actions">
@@ -1549,6 +1698,13 @@
         <canvas id="totalChart" height="200"></canvas>
         <button class="ghost" id="toggleFat">Show More</button>
         <button class="primary" id="addCaloriesBtn">Add Calories</button>
+
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <h2 style="margin-bottom: 16px;">My Foods</h2>
+          <canvas id="desktopFoodChart" height="200"></canvas>
+          <button class="ghost" id="desktopToggleFoodDetail">Show More</button>
+          <button class="primary" id="desktopShowFoods">Show Foods</button>
+        </div>
       </section>
 
              <!-- Total Calories Burnt -->
@@ -1560,14 +1716,15 @@
          
          <!-- Weight Lifted Section (integrated) -->
          <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1);">
-           <h2 style="margin-bottom: 16px; cursor: pointer;" id="weightLiftedTitle" title="Double-click to set custom title">Weight Lifted</h2>
+           <h2 style="margin-bottom: 8px; cursor: pointer;" id="weightLiftedTitle" title="Double-click to set custom title">Weight Lifted</h2>
+           <p class="chart-subtitle" id="weightLiftedSubtitle">(All Workouts)</p>
            <canvas id="weightLiftedChart" height="200"></canvas>
            <button class="ghost hidden" id="toggleWeightLiftedReps">Show Reps Instead</button>
            <div style="text-align: center; margin: 10px 0;">
-             <button class="primary" id="showWeightLiftedWorkouts">Show Workouts</button>
+             <button class="primary" id="showWeightLiftedWorkouts">Hide Workouts</button>
            </div>
            <br>
-           <div id="workoutContainer" class="workout-container hidden">
+           <div id="workoutContainer" class="workout-container">
              <h3 style="text-align: center; color: white; font-size: 24px; margin: 0 0 16px 0; font-weight: 600;">My Workouts</h3>
              <div id="workoutMenu" class="menu-grid">
                <!-- Workout buttons will be dynamically added here -->
@@ -1584,7 +1741,14 @@
          
          <!-- Weight Trajectory Section (integrated) -->
          <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1);">
-           <h2 style="margin-bottom: 16px;">Weight Trajectory</h2>
+           <h2 style="margin-bottom: 8px;">Weight Trajectory</h2>
+           <div class="weight-projection-badge" id="desktopWeightProjectionBadge">
+             <span class="proj-icon">📉</span>
+             <div>
+               <div class="proj-label">Projected in 3 days</div>
+               <div class="proj-value" id="desktopWeightProjectionValue">—</div>
+             </div>
+           </div>
            <canvas id="weightChart" height="200"></canvas>
            <button class="ghost hidden" id="toggleWeightFat">Show Fat Loss</button>
            <button class="primary" id="addWeightBtn">Add Weight</button>
@@ -1606,6 +1770,10 @@
           <div class="menu-tile" id="openMountainBiking">
             <div class="menu-emoji">🚵</div>
             <div>Mountain Biking</div>
+          </div>
+          <div class="menu-tile" id="openElliptical">
+            <div class="menu-emoji">🤸</div>
+            <div>Elliptical</div>
           </div>
         </div>
         <button class="ghost" id="hideWorkouts">Hide Workouts</button>
@@ -1700,6 +1868,36 @@
         <button class="primary" id="backFromMountainBiking">Back</button>
       </section>
 
+      <!-- Elliptical Section -->
+      <section class="card hidden" id="ellipticalSection">
+        <h2>Elliptical Calories · MET Method</h2>
+        <div class="field">
+          <label class="label" for="elldate">Date</label>
+          <input id="elldate" type="date" />
+        </div>
+        <div class="field">
+          <label class="label" for="elldur">Duration (min)</label>
+          <input id="elldur" type="number" placeholder="30" />
+        </div>
+        <div class="field">
+          <label class="label" for="ellintensity">Intensity</label>
+          <select id="ellintensity">
+            <option value="5">Easy · 5 MET</option>
+            <option value="7" selected>Moderate · 7 MET</option>
+            <option value="9">Hard · 9 MET</option>
+            <option value="11">Vigorous · 11 MET</option>
+            <option value="custom">Custom MET</option>
+          </select>
+        </div>
+        <div class="field hidden" id="ellCustomMetField">
+          <label class="label" for="ellscustom">Custom MET</label>
+          <input id="ellscustom" type="number" step="0.1" placeholder="8" />
+        </div>
+        <div class="result" id="ellresult"></div>
+        <button class="primary" id="ellcalc">Log Calories</button>
+        <button class="primary" id="backFromElliptical">Back</button>
+      </section>
+
        <!-- Settings and Logout Section -->
        <section class="card">
 
@@ -1776,6 +1974,7 @@
         'mobileStairsModal',
         'mobileHikingModal',
         'mobileMountainBikingModal',
+        'mobileEllipticalModal',
         'mobileFoodModal',
         'mobileCustomFoodModal',
         'addWorkoutModal',
@@ -2324,6 +2523,8 @@
            lastStairsInputs = data.lastStairsInputs || {duration: 20, intensity: '8.8', customMet: null};
            lastHikingInputs = data.lastHikingInputs || {steps: 10000, intensity: 'moderate'};
            lastMountainBikingInputs = data.lastMountainBikingInputs || {duration: 45, intensity: '8', customMet: null};
+           lastEllipticalInputs = data.lastEllipticalInputs || {duration: 30, intensity: '7', customMet: null};
+           workoutGoals = data.workoutGoals || {};
            
            // Apply custom titles
            applyCustomTitles();
@@ -2355,42 +2556,19 @@
            updateCharts();
            updateWorkoutMenu();
            
-           // Force workout container to be hidden after data loads
-           console.log('=== FORCE HIDE START ===');
-           workoutMenuVisible = false;
+           // Keep My Workouts open by default
+           workoutMenuVisible = true;
+           const showWorkoutsBtn = document.getElementById('showWeightLiftedWorkouts');
+           const mobileShowWorkoutsBtn = document.getElementById('mobileShowWeightLiftedWorkouts');
+           if (showWorkoutsBtn) showWorkoutsBtn.textContent = 'Hide Workouts';
+           if (mobileShowWorkoutsBtn) {
+             mobileShowWorkoutsBtn.textContent = 'Hide Workouts';
+             mobileShowWorkoutsBtn.classList.add('hidden');
+           }
            const workoutContainer = document.getElementById('workoutContainer');
            const mobileWorkoutContainer = document.getElementById('mobileWorkoutContainer');
-           console.log('Force hiding workout container:', { 
-             workoutMenuVisible, 
-             hasClass: workoutContainer.classList.contains('hidden'),
-             workoutContainerClasses: workoutContainer.className,
-             mobileHasClass: mobileWorkoutContainer.classList.contains('hidden'),
-             mobileWorkoutContainerClasses: mobileWorkoutContainer.className
-           });
-           workoutContainer.classList.add('hidden');
-           mobileWorkoutContainer.classList.add('hidden');
-           console.log('After force hide:', { 
-             hasClass: workoutContainer.classList.contains('hidden'),
-             mobileHasClass: mobileWorkoutContainer.classList.contains('hidden'),
-             workoutContainerComputedStyle: window.getComputedStyle(workoutContainer).display,
-             mobileWorkoutContainerComputedStyle: window.getComputedStyle(mobileWorkoutContainer).display
-           });
-           console.log('=== FORCE HIDE END ===');
-           
-           // Final check after a short delay to see if something is overriding our hide
-           setTimeout(() => {
-             console.log('=== FINAL CHECK AFTER 500ms ===');
-             const finalWorkoutContainer = document.getElementById('workoutContainer');
-             const finalMobileWorkoutContainer = document.getElementById('mobileWorkoutContainer');
-             console.log('Final check - workoutContainer classes:', finalWorkoutContainer.className);
-             console.log('Final check - mobileWorkoutContainer classes:', finalMobileWorkoutContainer.className);
-             console.log('Final check - workoutContainer has hidden class:', finalWorkoutContainer.classList.contains('hidden'));
-             console.log('Final check - mobileWorkoutContainer has hidden class:', finalMobileWorkoutContainer.classList.contains('hidden'));
-             console.log('Final check - workoutContainer computed style:', window.getComputedStyle(finalWorkoutContainer).display);
-             console.log('Final check - mobileWorkoutContainer computed style:', window.getComputedStyle(finalMobileWorkoutContainer).display);
-             console.log('Final check - workoutMenuVisible:', workoutMenuVisible);
-             console.log('=== FINAL CHECK END ===');
-           }, 500);
+           if (workoutContainer) workoutContainer.classList.remove('hidden');
+           if (mobileWorkoutContainer) mobileWorkoutContainer.classList.remove('hidden');
          }
 
                   // Calculate and display BMR from user profile
@@ -2446,6 +2624,8 @@
            lastStairsInputs,
              lastHikingInputs,
              lastMountainBikingInputs,
+             lastEllipticalInputs,
+             workoutGoals,
            lastUpdated: new Date()
          });
        } catch (error) {
@@ -2608,7 +2788,8 @@
         const hasStairs = day.stairs && day.stairs.calories > 0;
         const hasHiking = day.hiking && day.hiking.calories > 0;
         const hasMountainBiking = day.mountainBiking && day.mountainBiking.calories > 0;
-        return hasTreadmill || hasStairs || hasHiking || hasMountainBiking;
+        const hasElliptical = day.elliptical && day.elliptical.calories > 0;
+        return hasTreadmill || hasStairs || hasHiking || hasMountainBiking || hasElliptical;
       });
       
       // Weight lifted workouts
@@ -3139,6 +3320,53 @@
        resetMobileContainer();
      }
 
+     function showMobileEllipticalModal() {
+       const mobileEllipticalModal = document.getElementById('mobileEllipticalModal');
+       mobileEllipticalModal.classList.remove('hidden');
+       mobileEllipticalModal.style.zIndex = '2000';
+       
+       setTimeout(() => {
+         const mobileElldateInput = document.getElementById('mobileElldate');
+         const today = todayStr();
+         mobileElldateInput.value = today;
+         mobileElldateInput.setAttribute('value', today);
+         mobileElldateInput.type = 'date';
+         setupDateInputClickable(mobileElldateInput);
+       }, 0);
+       
+       document.getElementById('mobileElldur').value = lastEllipticalInputs.duration ?? 30;
+       document.getElementById('mobileEllintensity').value = lastEllipticalInputs.intensity ?? '7';
+       if (lastEllipticalInputs.intensity === 'custom' && lastEllipticalInputs.customMet) {
+         document.getElementById('mobileEllintensity').value = 'custom';
+         document.getElementById('mobileEllscustom').value = lastEllipticalInputs.customMet;
+         document.getElementById('mobileEllCustomMetField').classList.remove('hidden');
+       } else {
+         document.getElementById('mobileEllscustom').value = '';
+         document.getElementById('mobileEllCustomMetField').classList.add('hidden');
+       }
+       previewMobileElliptical();
+     }
+
+     function hideMobileEllipticalModal() {
+       const mobileEllipticalModal = document.getElementById('mobileEllipticalModal');
+       mobileEllipticalModal.classList.add('hidden');
+       resetMobileContainer();
+     }
+
+     function previewMobileElliptical() {
+       const w = getMostRecentWeight();
+       const m = +document.getElementById('mobileElldur').value;
+       let met = document.getElementById('mobileEllintensity').value === 'custom' ?
+         +document.getElementById('mobileEllscustom').value :
+         +document.getElementById('mobileEllintensity').value;
+       if (w > 0 && m > 0 && met > 0) {
+         const total = calcStairKcal(w, m, met);
+         document.getElementById('mobileEllresult').innerHTML = `<div class='math'>Preview ≈ ${Math.round(total)} kcal</div>`;
+       } else {
+         document.getElementById('mobileEllresult').innerHTML = '';
+       }
+     }
+
      function showMobileFoodMenu() {
        const mobileFoodModal = document.getElementById('mobileFoodModal');
        mobileFoodModal.classList.remove('hidden');
@@ -3161,7 +3389,8 @@
          // Editing existing food
          document.getElementById('mobileCustomFoodName').value = existingFood.name;
          document.getElementById('mobileCustomFoodCalories').value = existingFood.calories;
-         document.getElementById('customFoodIcon').textContent = existingFood.icon;
+         document.getElementById('mobileCustomFoodImageUrl').value = existingFood.imageUrl || '';
+         setModalIcon('customFoodIcon', existingFood, '🍽️');
          document.getElementById('mobileCustomFoodCalc').textContent = 'Add Food Calories';
          
          // Store the original food name for updating
@@ -3170,6 +3399,7 @@
          // Adding new food
          document.getElementById('mobileCustomFoodName').value = '';
          document.getElementById('mobileCustomFoodCalories').value = '';
+         document.getElementById('mobileCustomFoodImageUrl').value = '';
          document.getElementById('customFoodIcon').textContent = '🍽️';
          document.getElementById('mobileCustomFoodCalc').textContent = 'Add Food';
          delete mobileCustomFoodModal.dataset.originalName;
@@ -3190,6 +3420,7 @@
        
        // Set default values
        document.getElementById('workoutName').value = '';
+       document.getElementById('workoutImageUrl').value = '';
        document.getElementById('workoutResult').innerHTML = '';
      }
 
@@ -3208,7 +3439,7 @@
        // Update modal content
        document.getElementById('workoutEntryTitle').textContent = workout.name;
        document.getElementById('workoutEntrySubtitle').textContent = 'Enter your workout details';
-       document.getElementById('workoutEntryIcon').textContent = workout.icon;
+       setModalIcon('workoutEntryIcon', workout);
        
        // Initialize date input to today - ensure value attribute is set
        const workoutDateInput = document.getElementById('workoutDate');
@@ -3230,6 +3461,7 @@
        
        document.getElementById('workoutEntryResult').innerHTML = '';
        workoutEntryModal.dataset.workoutName = workoutName;
+       updateGoalModule('workout', workoutName, today);
      }
 
      function hideWorkoutEntryModal() {
@@ -3244,6 +3476,7 @@
        
        // Set default values
        document.getElementById('mobileWorkoutName').value = '';
+       document.getElementById('mobileWorkoutImageUrl').value = '';
        document.getElementById('mobileWorkoutResult').innerHTML = '';
      }
 
@@ -3262,7 +3495,7 @@
        // Update modal content
        document.getElementById('mobileWorkoutEntryTitle').textContent = workout.name;
        document.getElementById('mobileWorkoutEntrySubtitle').textContent = 'Enter your workout details';
-       document.getElementById('mobileWorkoutEntryIcon').textContent = workout.icon;
+       setModalIcon('mobileWorkoutEntryIcon', workout);
        
        // Initialize date input to today - ensure value attribute is set
        const mobileWorkoutDateInput = document.getElementById('mobileWorkoutDate');
@@ -3284,6 +3517,7 @@
        
        document.getElementById('mobileWorkoutEntryResult').innerHTML = '';
        mobileWorkoutEntryModal.dataset.workoutName = workoutName;
+       updateGoalModule('mobileWorkout', workoutName, today);
      }
 
      function hideMobileWorkoutEntryModal() {
@@ -3293,20 +3527,32 @@
 
      function updateCustomFoodIcon() {
        const foodName = document.getElementById('mobileCustomFoodName').value;
-       const icon = pickEmoji(foodName);
-       document.getElementById('customFoodIcon').textContent = icon;
+       const imageUrl = document.getElementById('mobileCustomFoodImageUrl').value.trim();
+       if (imageUrl) {
+         setModalIcon('customFoodIcon', { imageUrl, icon: pickEmoji(foodName) }, '🍽️');
+       } else {
+         document.getElementById('customFoodIcon').textContent = pickEmoji(foodName);
+       }
      }
 
      function updateWorkoutIcon() {
        const workoutName = document.getElementById('workoutName').value;
-       const icon = pickWorkoutEmoji(workoutName);
-       document.getElementById('workoutIcon').textContent = icon;
+       const imageUrl = document.getElementById('workoutImageUrl').value.trim();
+       if (imageUrl) {
+         setModalIcon('workoutIcon', { imageUrl, icon: pickWorkoutEmoji(workoutName) });
+       } else {
+         document.getElementById('workoutIcon').textContent = pickWorkoutEmoji(workoutName);
+       }
      }
 
      function updateMobileWorkoutIcon() {
        const workoutName = document.getElementById('mobileWorkoutName').value;
-       const icon = pickWorkoutEmoji(workoutName);
-       document.getElementById('mobileWorkoutIcon').textContent = icon;
+       const imageUrl = document.getElementById('mobileWorkoutImageUrl').value.trim();
+       if (imageUrl) {
+         setModalIcon('mobileWorkoutIcon', { imageUrl, icon: pickWorkoutEmoji(workoutName) });
+       } else {
+         document.getElementById('mobileWorkoutIcon').textContent = pickWorkoutEmoji(workoutName);
+       }
      }
 
      // Double-tap detection helper (works on both desktop and mobile)
@@ -3349,6 +3595,104 @@
            }
          }, DOUBLE_TAP_DELAY);
        }
+     }
+
+     function escapeHtmlAttr(str) {
+       return String(str || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+     }
+
+     function renderMenuIcon(item, fallbackEmoji = '🏋️') {
+       const emoji = item.icon || fallbackEmoji;
+       if (item.imageUrl) {
+         return `<div class="menu-icon-wrap"><img class="menu-image" src="${escapeHtmlAttr(item.imageUrl)}" alt="" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div class=\\'menu-emoji\\'>${emoji}</div>');" /></div>`;
+       }
+       return `<div class="menu-icon-wrap"><div class="menu-emoji">${emoji}</div></div>`;
+     }
+
+     function setModalIcon(elementId, item, fallbackEmoji = '🏋️') {
+       const el = document.getElementById(elementId);
+       if (!el) return;
+       if (item && item.imageUrl) {
+         el.innerHTML = `<img class="menu-image" src="${escapeHtmlAttr(item.imageUrl)}" alt="" style="width:32px;height:32px;" onerror="this.parentElement.textContent='${fallbackEmoji}';" />`;
+       } else {
+         el.textContent = (item && item.icon) || fallbackEmoji;
+       }
+     }
+
+     function getTodayVolumeForWorkout(workoutName, dateStr) {
+       const day = weightLiftedByDate[dateStr] || {};
+       let total = 0;
+       Object.values(day).forEach(entry => {
+         if (entry.workoutName === workoutName && entry.weight && entry.reps) {
+           total += entry.weight * entry.reps;
+         }
+       });
+       return total;
+     }
+
+     function getTotalVolumeForWorkout(workoutName) {
+       let total = 0;
+       Object.keys(weightLiftedByDate || {}).forEach(date => {
+         const day = weightLiftedByDate[date] || {};
+         Object.values(day).forEach(entry => {
+           if (entry.workoutName === workoutName && entry.weight && entry.reps) {
+             total += entry.weight * entry.reps;
+           }
+         });
+       });
+       return total;
+     }
+
+     function updateGoalModule(prefix, workoutName, dateStr) {
+       const moduleEl = document.getElementById(prefix + 'GoalModule');
+       const barEl = document.getElementById(prefix + 'GoalBar');
+       const pctEl = document.getElementById(prefix + 'GoalPct');
+       const currentEl = document.getElementById(prefix + 'GoalCurrent');
+       const targetEl = document.getElementById(prefix + 'GoalTarget');
+       const amountEl = document.getElementById(prefix + 'GoalAmount');
+       if (!moduleEl || !barEl) return;
+
+       const goal = Number(workoutGoals[workoutName]) || 0;
+       if (amountEl && document.activeElement !== amountEl) {
+         amountEl.value = goal > 0 ? goal : '';
+       }
+       const current = getTodayVolumeForWorkout(workoutName, dateStr || todayStr());
+       const pct = goal > 0 ? Math.min(100, Math.round((current / goal) * 100)) : 0;
+       moduleEl.style.setProperty('--goal-progress', String(pct));
+       barEl.style.width = pct + '%';
+       if (pctEl) pctEl.textContent = pct + '%';
+       if (currentEl) currentEl.textContent = Math.round(current).toLocaleString() + ' lbs';
+       if (targetEl) targetEl.textContent = goal > 0 ? ('Goal: ' + Math.round(goal).toLocaleString() + ' lbs') : 'Goal: —';
+       moduleEl.classList.toggle('goal-complete', goal > 0 && current >= goal);
+
+       // Warm the text toward gold as progress increases
+       const goldMix = Math.round(pct * 0.9);
+       const textColor = `rgb(${156 + Math.round((253-156)*pct/100)}, ${163 + Math.round((230-163)*pct/100)}, ${175 - Math.round((175-138)*pct/100)})`;
+       moduleEl.querySelectorAll('.goal-module-title, .goal-pct, .label, .goal-progress-meta').forEach(node => {
+         node.style.color = goal > 0 ? textColor : '#9ca3af';
+       });
+     }
+
+     function updateWeightLiftedSubtitle() {
+       const text = filteredWorkout ? `(${filteredWorkout})` : '(All Workouts)';
+       const desktop = document.getElementById('weightLiftedSubtitle');
+       const mobile = document.getElementById('mobileWeightLiftedSubtitle');
+       if (desktop) desktop.textContent = text;
+       if (mobile) mobile.textContent = text;
+     }
+
+     function updateWeightProjectionBadges(projectedValue) {
+       const formatted = (projectedValue != null && !isNaN(projectedValue))
+         ? (Number(projectedValue).toFixed(1) + ' lbs')
+         : '—';
+       const desktop = document.getElementById('desktopWeightProjectionValue');
+       const mobile = document.getElementById('mobileWeightProjectionValue');
+       if (desktop) desktop.textContent = formatted;
+       if (mobile) mobile.textContent = formatted;
+       const icon = (projectedValue != null && !isNaN(projectedValue)) ? '⚖️' : '📉';
+       document.querySelectorAll('#desktopWeightProjectionBadge .proj-icon, #mobileWeightProjectionBadge .proj-icon').forEach(el => {
+         el.textContent = icon;
+       });
      }
 
      function updateWorkoutMenu() {
@@ -3399,10 +3743,10 @@
            
            
            workoutBtn.innerHTML = `
-             <div class="menu-emoji">${workout.icon}</div>
+             ${renderMenuIcon(workout)}
              <div style="text-align: center; width: 100%;">${workout.name}</div>
-             <button class="primary open-btn" onclick="event.stopPropagation(); showWorkoutEntryModal('${workoutName}')" style="margin-top: 4px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 4px auto;">Open</button>
-             <button class="delete-btn" onclick="event.stopPropagation(); deleteWorkout('${workoutName}')" style="background: #f87171; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; margin-top: 4px;">Delete</button>
+             <button class="primary open-btn" onclick="event.stopPropagation(); showWorkoutEntryModal('${workoutName.replace(/'/g, "\\'")}')" style="margin-top: 4px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 4px auto;">Open</button>
+             <button class="delete-btn" onclick="event.stopPropagation(); deleteWorkout('${workoutName.replace(/'/g, "\\'")}')" style="background: #f87171; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; margin-top: 4px;">Delete</button>
            `;
            
            // Handle clicks with double-tap detection (works on both desktop and mobile)
@@ -3435,10 +3779,10 @@
            
            
            mobileWorkoutBtn.innerHTML = `
-             <div class="menu-emoji">${workout.icon}</div>
+             ${renderMenuIcon(workout)}
              <div style="text-align: center; width: 100%;">${workout.name}</div>
-             <button class="primary open-btn" onclick="event.stopPropagation(); showMobileWorkoutEntryModal('${workoutName}')" style="margin-top: 4px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 4px auto;">Open</button>
-             <button class="delete-btn" onclick="event.stopPropagation(); deleteWorkout('${workoutName}')" style="background: #f87171; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; margin-top: 4px;">Delete</button>
+             <button class="primary open-btn" onclick="event.stopPropagation(); showMobileWorkoutEntryModal('${workoutName.replace(/'/g, "\\'")}')" style="margin-top: 4px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 4px auto;">Open</button>
+             <button class="delete-btn" onclick="event.stopPropagation(); deleteWorkout('${workoutName.replace(/'/g, "\\'")}')" style="background: #f87171; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; margin-top: 4px;">Delete</button>
            `;
            
            // Handle clicks with double-tap detection (works on both desktop and mobile)
@@ -3491,6 +3835,7 @@
          if (filteredWorkout === workoutName) {
            filteredWorkout = null;
          }
+         delete workoutGoals[workoutName];
          
          saveUserData();
          updateWorkoutMenu();
@@ -3526,7 +3871,7 @@
          customFoodsArray.forEach(food => {
            menuHTML += `
              <div class="menu-tile" id="mobileOpenCustom_${food.name.replace(/\s+/g, '_')}">
-               <div class="menu-emoji">${food.icon}</div>
+               ${renderMenuIcon(food, '🍽️')}
                <div>${food.name}</div>
              </div>
            `;
@@ -3646,16 +3991,18 @@
     let weightGoal=null;    // target weight goal (lbs), persisted to Firebase
      let workoutDataByDate={}; // date -> workout data for that date
      let weightLiftedByDate={}; // date -> weight lifted data for that date
-     let workoutTypes={}; // workout name -> {name, icon, lastEntry: {weight, reps, date}}
+     let workoutTypes={}; // workout name -> {name, icon, imageUrl, lastEntry: {weight, reps, date}}
      let filteredWorkout=null; // currently filtered workout name, null for all
-     let workoutMenuVisible=false; // whether workout menu should be visible
+     let workoutMenuVisible=true; // My Workouts open by default
      let customTitles={}; // chart title -> custom title value
      let lastTreadmillInputs={speed: 3.5, incline: 7.5, duration: 30}; // last saved treadmill inputs
      let lastStairsInputs={duration: 20, intensity: '8.8', customMet: null}; // last saved stairs inputs
      let lastHikingInputs={steps: 10000, intensity: 'moderate'}; // last saved hiking inputs
     let lastMountainBikingInputs={duration: 45, intensity: '8', customMet: null}; // last saved mountain biking inputs
+    let lastEllipticalInputs={duration: 30, intensity: '7', customMet: null};
+    let workoutGoals={}; // workoutName -> goal volume (weight*reps) for today
      let foodDataByDate={};  // date -> food data for that date
-     let customFoods={};     // custom food name -> {name, calories, icon}
+     let customFoods={};     // custom food name -> {name, calories, icon, imageUrl}
      let weightLoggingClosed={}; // date -> whether weight logging was closed for that date
      let currentTheme = 'dark'; // current theme setting
      let defaultTimescale = 'day'; // chart aggregation: day | week | month | year, persisted to Firebase
@@ -3766,11 +4113,11 @@
      // Weight Lifted Chart
      let weightLiftedCtx=document.getElementById('weightLiftedChart').getContext('2d');
      let weightLiftedChart=new Chart(weightLiftedCtx,{
-       type:'line',
+       type:'bar',
        data:{labels:[],datasets:[
-         {label:'Weight Lifted',data:[],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Total Weight Lifted',data:[],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.7)',borderWidth:1,borderRadius:8}
        ]},
-      options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Reps'}}}}
+      options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Weight (lbs)'}}}}
     });
 
     let mobileWorkoutCtx=document.getElementById('mobileWorkoutChart').getContext('2d');
@@ -3792,14 +4139,24 @@
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
 
+     // Desktop Food Chart (mirrors mobile)
+     let desktopFoodCtx=document.getElementById('desktopFoodChart').getContext('2d');
+     let desktopFoodChart=new Chart(desktopFoodCtx,{
+       type:'line',
+       data:{labels:[],datasets:[
+         {label:'Food Calories',data:[],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+       ]},
+       options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
+     });
+
      // Mobile Weight Lifted Chart
      let mobileWeightLiftedCtx=document.getElementById('mobileWeightLiftedChart').getContext('2d');
      let mobileWeightLiftedChart=new Chart(mobileWeightLiftedCtx,{
-       type:'line',
+       type:'bar',
        data:{labels:[],datasets:[
-         {label:'Weight Lifted',data:[],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Total Weight Lifted',data:[],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.7)',borderWidth:1,borderRadius:8}
        ]},
-      options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Reps'}}}}
+      options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Weight (lbs)'}}}}
     });
 
                   function getAllDates(){
@@ -3917,7 +4274,7 @@
 
      // ===== Mobile Swipe Navigation =====
      let currentSlide = 0;
-     const totalSlides = 4;
+     const totalSlides = 3;
      let startX = 0;
      let currentX = 0;
      let isDragging = false;
@@ -4800,6 +5157,7 @@
                if (w?.stairs?.calories) t += w.stairs.calories;
                if (w?.hiking?.calories) t += w.hiking.calories;
                if (w?.mountainBiking?.calories) t += w.mountainBiking.calories;
+               if (w?.elliptical?.calories) t += w.elliptical.calories;
                return t;
              });
            } else {
@@ -4822,6 +5180,7 @@
                  if (w?.stairs?.calories) t += w.stairs.calories;
                  if (w?.hiking?.calories) t += w.hiking.calories;
                  if (w?.mountainBiking?.calories) t += w.mountainBiking.calories;
+                 if (w?.elliptical?.calories) t += w.elliptical.calories;
                  return s + t;
                }, 0);
              });
@@ -4865,19 +5224,26 @@
            mobileWorkoutChart.data.datasets[0].data = isMobileWorkoutFat ? workoutDataFiltered.map(v => v/3500) : workoutDataFiltered;
            mobileWorkoutChart.update();
 
-           // ----- Weight Lifted chart -----
-           weightLiftedChart.data.labels = labels;
-           const isWeightLiftedReps = weightLiftedChart.options.scales.y.title?.text === 'Reps';
-           
+           // ----- Weight Lifted chart (always weight volume, never reps) -----
+           updateWeightLiftedSubtitle();
+           weightLiftedChart.options.scales.y.title = {display:true, text:'Weight (lbs)'};
+           mobileWeightLiftedChart.options.scales.y.title = {display:true, text:'Weight (lbs)'};
+
+           function ensureChartType(chart, type) {
+             if (chart.config.type === type) return chart;
+             const ctx = chart.canvas.getContext('2d');
+             const opts = chart.options;
+             chart.destroy();
+             return new Chart(ctx, { type, data: { labels: [], datasets: [] }, options: opts });
+           }
+
            if (filteredWorkout) {
-             // Show only the filtered workout - filter to non-null, non-zero points so line connects
-             const filteredDataRaw = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, filteredWorkout, isWeightLiftedReps));
+             // Filtered: line over time for that workout
+             const filteredDataRaw = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, filteredWorkout, false));
              const filteredIndices = filteredDataRaw.map((v, i) => (v != null && v > 0) ? i : -1).filter(i => i >= 0);
              const filteredLabels = filteredIndices.map(i => labels[i]);
              const filteredData = filteredIndices.map(i => filteredDataRaw[i]);
-             
-             weightLiftedChart.data.labels = filteredLabels;
-             weightLiftedChart.data.datasets = [{
+             const filteredDataset = {
                label: filteredWorkout,
                data: filteredData,
                borderColor: '#3b82f6',
@@ -4886,92 +5252,55 @@
                tension: 0.25,
                pointRadius: 6,
                pointHoverRadius: 9
-             }];
+             };
+             weightLiftedChart = ensureChartType(weightLiftedChart, 'line');
+             weightLiftedChart.data.labels = filteredLabels;
+             weightLiftedChart.data.datasets = [filteredDataset];
+             mobileWeightLiftedChart = ensureChartType(mobileWeightLiftedChart, 'line');
+             mobileWeightLiftedChart.data.labels = filteredLabels;
+             mobileWeightLiftedChart.data.datasets = [{...filteredDataset}];
            } else {
-             // Show all workouts - only show labels where at least one workout has value > 0
+             // All workouts: bar chart of total weight volume per workout type
              const workoutNames = Object.keys(workoutTypes);
-             const blueShades = [
-               '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#1d4ed8', '#1e40af', '#1e3a8a'
-             ];
-             const datasets = workoutNames.map((workoutName, index) => ({
-               label: workoutName,
-               data: labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isWeightLiftedReps)),
-               borderColor: blueShades[index % blueShades.length],
-               backgroundColor: blueShades[index % blueShades.length] + '30',
-               fill: false,
-               tension: 0.25,
-               pointRadius: 4,
-               pointHoverRadius: 7
-             }));
-             const nonZeroIndices = labels.map((_, i) => {
-               const any = datasets.some(ds => { const v = ds.data[i]; return v != null && v > 0; });
-               return any ? i : -1;
-             }).filter(i => i >= 0);
-             weightLiftedChart.data.labels = nonZeroIndices.map(i => labels[i]);
-             weightLiftedChart.data.datasets = datasets.map(ds => ({
-               ...ds,
-               data: nonZeroIndices.map(i => ds.data[i])
-             }));
+             const barLabels = [];
+             const barData = [];
+             workoutNames.forEach(name => {
+               const total = getTotalVolumeForWorkout(name);
+               if (total > 0) {
+                 barLabels.push(name);
+                 barData.push(Math.round(total));
+               }
+             });
+             const barDataset = {
+               label: 'Total Weight Lifted',
+               data: barData,
+               borderColor: '#3b82f6',
+               backgroundColor: 'rgba(59,130,246,.75)',
+               borderWidth: 1,
+               borderRadius: 8
+             };
+             weightLiftedChart = ensureChartType(weightLiftedChart, 'bar');
+             weightLiftedChart.data.labels = barLabels;
+             weightLiftedChart.data.datasets = [barDataset];
+             mobileWeightLiftedChart = ensureChartType(mobileWeightLiftedChart, 'bar');
+             mobileWeightLiftedChart.data.labels = barLabels;
+             mobileWeightLiftedChart.data.datasets = [{...barDataset}];
            }
            
            weightLiftedChart.update();
+           mobileWeightLiftedChart.update();
 
-           // ----- Food chart (mobile) -----
+           // ----- Food charts -----
            mobileFoodChart.data.labels = labels;
            const isMobileFoodFat = mobileFoodChart.options.scales.y.title?.text === 'Fat Loss (lbs)';
            mobileFoodChart.data.datasets[0].data = isMobileFoodFat ? foodCalories.map(v => v/3500) : foodCalories;
            mobileFoodChart.update();
 
-           // ----- Weight Lifted chart (mobile) -----
-           mobileWeightLiftedChart.data.labels = labels;
-           const isMobileWeightLiftedReps = mobileWeightLiftedChart.options.scales.y.title?.text === 'Reps';
-           
-           if (filteredWorkout) {
-             // Show only the filtered workout - filter to non-null, non-zero points so line connects
-             const mobileFilteredDataRaw = labels.map(label => getWeightLiftedForLabel(label, scale, allDates, filteredWorkout, isMobileWeightLiftedReps));
-             const mobileFilteredIndices = mobileFilteredDataRaw.map((v, i) => (v != null && v > 0) ? i : -1).filter(i => i >= 0);
-             const mobileFilteredLabels = mobileFilteredIndices.map(i => labels[i]);
-             const mobileFilteredData = mobileFilteredIndices.map(i => mobileFilteredDataRaw[i]);
-             
-             mobileWeightLiftedChart.data.labels = mobileFilteredLabels;
-             mobileWeightLiftedChart.data.datasets = [{
-               label: filteredWorkout,
-               data: mobileFilteredData,
-               borderColor: '#3b82f6',
-               backgroundColor: 'rgba(59,130,246,.3)',
-               fill: true,
-               tension: 0.25,
-               pointRadius: 6,
-               pointHoverRadius: 9
-             }];
-           } else {
-             // Show all workouts - only show labels where at least one workout has value > 0
-             const workoutNames = Object.keys(workoutTypes);
-             const blueShades = [
-               '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#1d4ed8', '#1e40af', '#1e3a8a'
-             ];
-             const mobileDatasets = workoutNames.map((workoutName, index) => ({
-               label: workoutName,
-               data: labels.map(label => getWeightLiftedForLabel(label, scale, allDates, workoutName, isMobileWeightLiftedReps)),
-               borderColor: blueShades[index % blueShades.length],
-               backgroundColor: blueShades[index % blueShades.length] + '30',
-               fill: false,
-               tension: 0.25,
-               pointRadius: 4,
-               pointHoverRadius: 7
-             }));
-             const mobileNonZeroIndices = labels.map((_, i) => {
-               const any = mobileDatasets.some(ds => { const v = ds.data[i]; return v != null && v > 0; });
-               return any ? i : -1;
-             }).filter(i => i >= 0);
-             mobileWeightLiftedChart.data.labels = mobileNonZeroIndices.map(i => labels[i]);
-             mobileWeightLiftedChart.data.datasets = mobileDatasets.map(ds => ({
-               ...ds,
-               data: mobileNonZeroIndices.map(i => ds.data[i])
-             }));
+           if (typeof desktopFoodChart !== 'undefined' && desktopFoodChart) {
+             desktopFoodChart.data.labels = labels;
+             desktopFoodChart.data.datasets[0].data = foodCalories;
+             desktopFoodChart.update();
            }
-           
-           mobileWeightLiftedChart.update();
 
            // ----- Weight charts (always day mode) -----
            if (userProfile) {
@@ -4983,6 +5312,10 @@
              const wLabelsMobile = outMobile.labels;
              const wActualMobile = outMobile.actual;
              const wProjectedMobile = outMobile.projected;
+
+             // 3-day projection badge (from last actual weight)
+             const threeDayProj = wProjected.length >= 4 ? wProjected[wProjected.length - 1] : null;
+             updateWeightProjectionBadges(threeDayProj);
 
              // Calculate Y-axis range based on weight data and goal (y-min = goal - 10 when goal set)
              const allWeightValues = [...wActualMobile, ...wProjectedMobile].filter(w => w !== null && !isNaN(w));
@@ -5033,6 +5366,8 @@
                mobileWeightChart.data.datasets[1].data = wProjectedMobile;
              }
              mobileWeightChart.update();
+           } else {
+             updateWeightProjectionBadges(null);
            }
          }
 
@@ -5317,6 +5652,54 @@
       checkAndHideSwipeHint();
     });
 
+    // ===== Elliptical =====
+    const ellintensity = document.getElementById('ellintensity');
+    const ellscustom = document.getElementById('ellscustom');
+    if (ellintensity) {
+      ellintensity.addEventListener('change',()=>{
+        const isCustom = ellintensity.value==='custom';
+        document.getElementById('ellCustomMetField').classList.toggle('hidden', !isCustom);
+      });
+    }
+    document.getElementById('ellcalc').addEventListener('click',()=>{
+      const w = getMostRecentWeight();
+      const m = +document.getElementById('elldur').value;
+      let met = ellintensity.value==='custom' ? +ellscustom.value : +ellintensity.value;
+      if(!w||!m||!met){document.getElementById('ellresult').innerHTML='<p>Please enter all values</p>';return;}
+      const total = calcStairKcal(w, m, met);
+      document.getElementById('ellresult').innerHTML=`<div class='math'>≈ ${Math.round(total)} kcal burned</div>`;
+      triggerWorkoutConfetti(document.getElementById('ellcalc'));
+      
+      lastEllipticalInputs = {
+        duration: m,
+        intensity: ellintensity.value,
+        customMet: ellintensity.value === 'custom' ? (ellscustom.value ? parseFloat(ellscustom.value) : null) : null
+      };
+      saveUserData();
+      
+      const selectedDate = document.getElementById('elldate').value || todayStr();
+      addActivityForToday(total, selectedDate);
+      
+      const today = selectedDate;
+      if (!workoutDataByDate[today]) workoutDataByDate[today] = {};
+      
+      if (workoutDataByDate[today].elliptical) {
+        workoutDataByDate[today].elliptical.calories += Math.round(total);
+        if (!workoutDataByDate[today].elliptical.workouts) workoutDataByDate[today].elliptical.workouts = [];
+        workoutDataByDate[today].elliptical.workouts.push({ w: w, m: m, met: met, calories: Math.round(total) });
+      } else {
+        workoutDataByDate[today].elliptical = {
+          w: w, m: m, met: met, calories: Math.round(total),
+          workouts: [{ w: w, m: m, met: met, calories: Math.round(total) }]
+        };
+      }
+      saveUserData();
+      updateCharts();
+      calculateStreaks();
+      updateStreakDisplay();
+      checkAndHideSwipeHint();
+    });
+
     // ===== Workouts Menu Show/Hide =====
     const workoutMenu=document.getElementById('workoutMenu');
     const showBtn=document.getElementById('showWorkouts');
@@ -5397,6 +5780,27 @@
          document.getElementById('mbCustomMetField').classList.add('hidden');
        }
      });
+     document.getElementById('openElliptical').addEventListener('click',()=>{
+       setMenuVisible(false);
+       document.getElementById('ellipticalSection').classList.remove('hidden');
+       setShowBtnVisible(false);
+       const elldateInput = document.getElementById('elldate');
+       const today = todayStr();
+       elldateInput.value = today;
+       elldateInput.setAttribute('value', today);
+       elldateInput.type = 'date';
+       setupDateInputClickable(elldateInput);
+       document.getElementById('elldur').value = lastEllipticalInputs.duration ?? 30;
+       document.getElementById('ellintensity').value = lastEllipticalInputs.intensity ?? '7';
+       if (lastEllipticalInputs.intensity === 'custom' && lastEllipticalInputs.customMet) {
+         document.getElementById('ellintensity').value = 'custom';
+         document.getElementById('ellscustom').value = lastEllipticalInputs.customMet;
+         document.getElementById('ellCustomMetField').classList.remove('hidden');
+       } else {
+         document.getElementById('ellscustom').value = '';
+         document.getElementById('ellCustomMetField').classList.add('hidden');
+       }
+     });
          document.getElementById('backFromTreadmill').addEventListener('click',()=>{
        document.getElementById('treadmillSection').classList.add('hidden');
        setMenuVisible(true);
@@ -5411,6 +5815,12 @@
      });
      document.getElementById('backFromMountainBiking').addEventListener('click',()=>{
        document.getElementById('mountainBikingSection').classList.add('hidden');
+       setMenuVisible(true);
+       setShowBtnVisible(false);
+       showBtn.textContent='Hide Workouts';
+     });
+     document.getElementById('backFromElliptical').addEventListener('click',()=>{
+       document.getElementById('ellipticalSection').classList.add('hidden');
        setMenuVisible(true);
        setShowBtnVisible(false);
        showBtn.textContent='Hide Workouts';
@@ -5519,8 +5929,7 @@
      });
 
      document.getElementById('mobileToggleWeightLiftedReps').addEventListener('click',()=>{
-       const isReps=mobileWeightLiftedChart.options.scales.y.title?.text==='Reps';
-       mobileWeightLiftedChart.options.scales.y.title={display:true,text: isReps ? 'Weight (lbs)' : 'Reps'};
+       mobileWeightLiftedChart.options.scales.y.title={display:true,text:'Weight (lbs)'};
        updateCharts();
      });
      document.getElementById('mobileWeightLiftedChart').addEventListener('click', (e) => {
@@ -5597,8 +6006,8 @@
      });
 
      document.getElementById('toggleWeightLiftedReps').addEventListener('click',()=>{
-       const isReps=weightLiftedChart.options.scales.y.title?.text==='Reps';
-       weightLiftedChart.options.scales.y.title={display:true,text: isReps ? 'Weight (lbs)' : 'Reps'};
+       // Weight lifted chart always shows weight volume
+       weightLiftedChart.options.scales.y.title={display:true,text:'Weight (lbs)'};
        updateCharts();
      });
      document.getElementById('weightLiftedChart').addEventListener('dblclick', () => {
@@ -5667,6 +6076,21 @@
        // Show mobile food menu modal
        showMobileFoodMenu();
      });
+     const desktopShowFoodsBtn = document.getElementById('desktopShowFoods');
+     if (desktopShowFoodsBtn) {
+       desktopShowFoodsBtn.addEventListener('click', showMobileFoodMenu);
+     }
+     const desktopToggleFoodDetail = document.getElementById('desktopToggleFoodDetail');
+     if (desktopToggleFoodDetail) {
+       desktopToggleFoodDetail.addEventListener('click', () => {
+         document.getElementById('mobileToggleFoodDetail').click();
+         if (typeof desktopFoodChart !== 'undefined' && desktopFoodChart && mobileFoodChart) {
+           desktopFoodChart.data = JSON.parse(JSON.stringify(mobileFoodChart.data));
+           desktopFoodChart.update();
+           desktopToggleFoodDetail.textContent = document.getElementById('mobileToggleFoodDetail').textContent;
+         }
+       });
+     }
      document.getElementById('mobileAddWorkoutsBtnAlways').addEventListener('click', () => {
        // Show mobile add workout modal
        showMobileAddWorkoutModal();
@@ -5734,6 +6158,10 @@
      document.getElementById('mobileOpenMountainBiking').addEventListener('click', () => {
        hideMobileWorkoutMenu();
        showMobileMountainBikingModal();
+     });
+     document.getElementById('mobileOpenElliptical').addEventListener('click', () => {
+       hideMobileWorkoutMenu();
+       showMobileEllipticalModal();
      });
      
      // Mobile food menu event listeners
@@ -5942,6 +6370,64 @@
        document.getElementById('mobileMbintensity').addEventListener(evt, previewMobileMountainBiking);
        document.getElementById('mobileMbscustom').addEventListener(evt, previewMobileMountainBiking);
      });
+
+     // Mobile elliptical event listeners
+     document.getElementById('closeMobileElliptical').addEventListener('click', hideMobileEllipticalModal);
+     document.getElementById('mobileEllcalc').addEventListener('click', () => {
+       const w = getMostRecentWeight();
+       const m = +document.getElementById('mobileElldur').value;
+       let met = document.getElementById('mobileEllintensity').value === 'custom' ?
+         +document.getElementById('mobileEllscustom').value :
+         +document.getElementById('mobileEllintensity').value;
+       
+       if (!w || !m || !met || m <= 0) {
+         document.getElementById('mobileEllresult').innerHTML = '<p>Please enter valid values</p>';
+         return;
+       }
+       
+       lastEllipticalInputs = {
+         duration: m,
+         intensity: document.getElementById('mobileEllintensity').value,
+         customMet: document.getElementById('mobileEllintensity').value === 'custom' ?
+           (document.getElementById('mobileEllscustom').value ? parseFloat(document.getElementById('mobileEllscustom').value) : null) : null
+       };
+       saveUserData();
+       
+       const selectedDate = document.getElementById('mobileElldate').value || todayStr();
+       const total = calcStairKcal(w, m, met);
+       document.getElementById('mobileEllresult').innerHTML = `<div class='math'>Logged ≈ ${Math.round(total)} kcal</div>`;
+       triggerWorkoutConfetti(document.getElementById('mobileEllcalc'));
+       addActivityForToday(total, selectedDate);
+       
+       const today = selectedDate;
+       if (!workoutDataByDate[today]) workoutDataByDate[today] = {};
+       
+       if (workoutDataByDate[today].elliptical) {
+         workoutDataByDate[today].elliptical.calories += Math.round(total);
+         if (!workoutDataByDate[today].elliptical.workouts) workoutDataByDate[today].elliptical.workouts = [];
+         workoutDataByDate[today].elliptical.workouts.push({ w: w, m: m, met: met, calories: Math.round(total) });
+       } else {
+         workoutDataByDate[today].elliptical = {
+           w: w, m: m, met: met, calories: Math.round(total),
+           workouts: [{ w: w, m: m, met: met, calories: Math.round(total) }]
+         };
+       }
+       saveUserData();
+       updateCharts();
+       calculateStreaks();
+       updateStreakDisplay();
+       
+       setTimeout(() => hideMobileEllipticalModal(), 2000);
+     });
+     document.getElementById('mobileEllintensity').addEventListener('change', () => {
+       const isCustom = document.getElementById('mobileEllintensity').value === 'custom';
+       document.getElementById('mobileEllCustomMetField').classList.toggle('hidden', !isCustom);
+     });
+     ['input', 'change'].forEach(evt => {
+       document.getElementById('mobileElldur').addEventListener(evt, previewMobileElliptical);
+       document.getElementById('mobileEllintensity').addEventListener(evt, previewMobileElliptical);
+       document.getElementById('mobileEllscustom').addEventListener(evt, previewMobileElliptical);
+     });
      
      // Mobile stairs event listeners
      document.getElementById('closeMobileStairs').addEventListener('click', hideMobileStairsModal);
@@ -6055,10 +6541,12 @@
        
        // Save custom food to Firebase
        const icon = pickEmoji(name);
+       const imageUrl = document.getElementById('mobileCustomFoodImageUrl').value.trim();
        customFoods[name] = {
          name: name,
          calories: calories,
-         icon: icon
+         icon: icon,
+         imageUrl: imageUrl || null
        };
        
        // Also save to food data for today's tracking
@@ -6163,6 +6651,7 @@
        
        // Save workout type to Firebase
        const icon = pickWorkoutEmoji(name);
+       const imageUrl = document.getElementById('workoutImageUrl').value.trim();
        console.log('=== ADDING WORKOUT ===');
        console.log('Name:', name);
        console.log('Picked emoji:', icon);
@@ -6170,6 +6659,7 @@
        workoutTypes[name] = {
          name: name,
          icon: icon,
+         imageUrl: imageUrl || null,
          lastEntry: null
        };
        
@@ -6236,7 +6726,8 @@
       
       document.getElementById('workoutEntryResult').innerHTML = `<div class='math'>Logged: ${weight} lbs × ${reps} reps</div>`;
       triggerWorkoutConfetti(document.getElementById('workoutEntrySubmit'));
-      hideWorkoutEntryModal();
+      updateGoalModule('workout', workoutName, today);
+      // Stay on workout screen for back-to-back logging
     });
     
     document.getElementById('cancelWorkoutEntry').addEventListener('click', hideWorkoutEntryModal);
@@ -6251,6 +6742,7 @@
        
        // Save workout type to Firebase
        const icon = pickWorkoutEmoji(name);
+       const imageUrl = document.getElementById('mobileWorkoutImageUrl').value.trim();
        console.log('=== ADDING MOBILE WORKOUT ===');
        console.log('Name:', name);
        console.log('Picked emoji:', icon);
@@ -6258,6 +6750,7 @@
        workoutTypes[name] = {
          name: name,
          icon: icon,
+         imageUrl: imageUrl || null,
          lastEntry: null
        };
        
@@ -6324,14 +6817,65 @@
       
       document.getElementById('mobileWorkoutEntryResult').innerHTML = `<div class='math'>Logged: ${weight} lbs × ${reps} reps</div>`;
       triggerWorkoutConfetti(document.getElementById('mobileWorkoutEntrySubmit'));
-      hideMobileWorkoutEntryModal();
+      updateGoalModule('mobileWorkout', workoutName, today);
+      // Stay on workout screen for back-to-back logging
     });
     
     document.getElementById('mobileCancelWorkoutEntry').addEventListener('click', hideMobileWorkoutEntryModal);
+
+     function saveGoalFromInput(prefix) {
+       const modal = document.getElementById(prefix === 'workout' ? 'workoutEntryModal' : 'mobileWorkoutEntryModal');
+       const workoutName = modal && modal.dataset.workoutName;
+       if (!workoutName) return;
+       const amount = parseFloat(document.getElementById(prefix + 'GoalAmount').value);
+       if (!amount || amount <= 0) {
+         delete workoutGoals[workoutName];
+       } else {
+         workoutGoals[workoutName] = amount;
+       }
+       saveUserData();
+       const dateStr = document.getElementById(prefix === 'workout' ? 'workoutDate' : 'mobileWorkoutDate').value || todayStr();
+       updateGoalModule(prefix, workoutName, dateStr);
+     }
+     document.getElementById('workoutGoalAmount').addEventListener('change', () => saveGoalFromInput('workout'));
+     document.getElementById('workoutGoalAmount').addEventListener('input', () => {
+       const modal = document.getElementById('workoutEntryModal');
+       if (modal && modal.dataset.workoutName) {
+         const amount = parseFloat(document.getElementById('workoutGoalAmount').value) || 0;
+         workoutGoals[modal.dataset.workoutName] = amount > 0 ? amount : undefined;
+         if (!amount) delete workoutGoals[modal.dataset.workoutName];
+         updateGoalModule('workout', modal.dataset.workoutName, document.getElementById('workoutDate').value || todayStr());
+       }
+     });
+     document.getElementById('mobileWorkoutGoalAmount').addEventListener('change', () => saveGoalFromInput('mobileWorkout'));
+     document.getElementById('mobileWorkoutGoalAmount').addEventListener('input', () => {
+       const modal = document.getElementById('mobileWorkoutEntryModal');
+       if (modal && modal.dataset.workoutName) {
+         const amount = parseFloat(document.getElementById('mobileWorkoutGoalAmount').value) || 0;
+         if (!amount) delete workoutGoals[modal.dataset.workoutName];
+         else workoutGoals[modal.dataset.workoutName] = amount;
+         updateGoalModule('mobileWorkout', modal.dataset.workoutName, document.getElementById('mobileWorkoutDate').value || todayStr());
+       }
+     });
+     document.getElementById('workoutDate').addEventListener('change', () => {
+       const modal = document.getElementById('workoutEntryModal');
+       if (modal && modal.dataset.workoutName) {
+         updateGoalModule('workout', modal.dataset.workoutName, document.getElementById('workoutDate').value || todayStr());
+       }
+     });
+     document.getElementById('mobileWorkoutDate').addEventListener('change', () => {
+       const modal = document.getElementById('mobileWorkoutEntryModal');
+       if (modal && modal.dataset.workoutName) {
+         updateGoalModule('mobileWorkout', modal.dataset.workoutName, document.getElementById('mobileWorkoutDate').value || todayStr());
+       }
+     });
      
      // Input event listeners for emoji matching
      document.getElementById('workoutName').addEventListener('input', updateWorkoutIcon);
      document.getElementById('mobileWorkoutName').addEventListener('input', updateMobileWorkoutIcon);
+     document.getElementById('workoutImageUrl').addEventListener('input', updateWorkoutIcon);
+     document.getElementById('mobileWorkoutImageUrl').addEventListener('input', updateMobileWorkoutIcon);
+     document.getElementById('mobileCustomFoodImageUrl').addEventListener('input', updateCustomFoodIcon);
      
      // Add Calories Modal Event Listeners
      document.getElementById('cancelAddCalories').addEventListener('click', hideAddCaloriesModal);
