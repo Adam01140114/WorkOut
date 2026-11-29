@@ -2044,8 +2044,17 @@
              showProfileSetup();
            }
          } catch (error) {
+           // Sign-in worked but the profile couldn't be read. Say so on the sign-in box
+           // (it used to reappear with no message), and sign out so the next try starts fresh.
            console.error('Error checking profile:', error);
+           const reason = error && error.code === 'permission-denied'
+             ? 'the database refused access (its security rules need updating)'
+             : (error && error.message) || 'unknown error';
+           try { await auth.signOut(); } catch (e) { /* already signed out */ }
            showAuthModal();
+           const errorDiv = document.getElementById('loginError');
+           errorDiv.textContent = 'Signed in, but your data could not load: ' + reason + '. Please try again.';
+           errorDiv.classList.remove('hidden');
          }
        } else {
          currentUser = null;

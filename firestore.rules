@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Each signed-in person can read and write only their own data:
+//   users/{uid}                 profile (age, height, weight, BMR, settings)
+//   users/{uid}/progress/data   logged workouts, food, weight, streaks
+// Everything else is closed. These rules never expire.
+// Deploy: firebase deploy --only firestore:rules --project workout-b4051
+// Test:   node test/rules-test.js
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /{subPath=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+}
