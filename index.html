@@ -1574,15 +1574,15 @@
              <span class="goal-pct" id="workoutGoalPct">0%</span>
            </div>
            <div class="field" style="margin-bottom:8px">
-             <label class="label" for="workoutGoalAmount">Goal volume (weight × reps)</label>
-             <input id="workoutGoalAmount" type="number" min="1" step="1" placeholder="e.g., 5000" />
+             <label class="label" for="workoutGoalAmount">Goal reps (total for the day)</label>
+             <input id="workoutGoalAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="100" />
            </div>
            <div class="goal-progress-track">
              <div class="goal-progress-bar" id="workoutGoalBar"></div>
            </div>
            <div class="goal-progress-meta">
-             <span id="workoutGoalCurrent">0 lbs</span>
-             <span id="workoutGoalTarget">Goal: —</span>
+             <span id="workoutGoalCurrent">0 reps</span>
+             <span id="workoutGoalTarget">Goal: 100 reps</span>
            </div>
          </div>
          <div class="user-actions">
@@ -1647,15 +1647,15 @@
              <span class="goal-pct" id="mobileWorkoutGoalPct">0%</span>
            </div>
            <div class="field" style="margin-bottom:8px">
-             <label class="label" for="mobileWorkoutGoalAmount">Goal volume (weight × reps)</label>
-             <input id="mobileWorkoutGoalAmount" type="number" min="1" step="1" placeholder="e.g., 5000" />
+             <label class="label" for="mobileWorkoutGoalAmount">Goal reps (total for the day)</label>
+             <input id="mobileWorkoutGoalAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="100" />
            </div>
            <div class="goal-progress-track">
              <div class="goal-progress-bar" id="mobileWorkoutGoalBar"></div>
            </div>
            <div class="goal-progress-meta">
-             <span id="mobileWorkoutGoalCurrent">0 lbs</span>
-             <span id="mobileWorkoutGoalTarget">Goal: —</span>
+             <span id="mobileWorkoutGoalCurrent">0 reps</span>
+             <span id="mobileWorkoutGoalTarget">Goal: 100 reps</span>
            </div>
          </div>
          <div class="user-actions">
@@ -2588,7 +2588,7 @@
            lastHikingInputs = data.lastHikingInputs || {steps: 10000, intensity: 'moderate'};
            lastMountainBikingInputs = data.lastMountainBikingInputs || {duration: 45, intensity: '8', customMet: null};
            lastEllipticalInputs = data.lastEllipticalInputs || {duration: 30, calories: null};
-           workoutGoals = data.workoutGoals || {};
+           workoutRepGoals = data.workoutRepGoals || {};
            
            // Apply custom titles
            applyCustomTitles();
@@ -2689,7 +2689,7 @@
              lastHikingInputs,
              lastMountainBikingInputs,
              lastEllipticalInputs,
-             workoutGoals,
+             workoutRepGoals,
            lastUpdated: new Date()
          });
        } catch (error) {
@@ -3618,9 +3618,9 @@
              }
            });
          });
-         if (workoutGoals[oldName] != null) {
-           workoutGoals[newName] = workoutGoals[oldName];
-           delete workoutGoals[oldName];
+         if (workoutRepGoals[oldName] != null) {
+           workoutRepGoals[newName] = workoutRepGoals[oldName];
+           delete workoutRepGoals[oldName];
          }
          if (filteredWorkout === oldName) filteredWorkout = newName;
        } else {
@@ -3768,15 +3768,19 @@
        }
      }
 
-     function getTodayVolumeForWorkout(workoutName, dateStr) {
+     function getTodayRepsForWorkout(workoutName, dateStr) {
        const day = weightLiftedByDate[dateStr] || {};
        let total = 0;
        Object.values(day).forEach(entry => {
-         if (entry.workoutName === workoutName && entry.weight && entry.reps) {
-           total += entry.weight * entry.reps;
-         }
+         const reps = Number(entry.reps);
+         if (entry.workoutName === workoutName && reps > 0) total += reps;
        });
        return total;
+     }
+
+     function getRepGoal(workoutName) {
+       const goal = Number(workoutRepGoals[workoutName]);
+       return goal > 0 ? goal : DEFAULT_REP_GOAL;
      }
 
      function getTotalVolumeForWorkout(workoutName) {
@@ -3801,17 +3805,18 @@
        const amountEl = document.getElementById(prefix + 'GoalAmount');
        if (!moduleEl || !barEl) return;
 
-       const goal = Number(workoutGoals[workoutName]) || 0;
+       const goal = getRepGoal(workoutName);
        if (amountEl && document.activeElement !== amountEl) {
-         amountEl.value = goal > 0 ? goal : '';
+         amountEl.value = goal;
        }
-       const current = getTodayVolumeForWorkout(workoutName, dateStr || todayStr());
+       const current = getTodayRepsForWorkout(workoutName, dateStr || todayStr());
        const pct = goal > 0 ? Math.min(100, Math.round((current / goal) * 100)) : 0;
        moduleEl.style.setProperty('--goal-progress', String(pct));
        barEl.style.width = pct + '%';
        if (pctEl) pctEl.textContent = pct + '%';
-       if (currentEl) currentEl.textContent = Math.round(current).toLocaleString() + ' lbs';
-       if (targetEl) targetEl.textContent = goal > 0 ? ('Goal: ' + Math.round(goal).toLocaleString() + ' lbs') : 'Goal: —';
+       const repsText = (n) => Math.round(n).toLocaleString() + (Math.round(n) === 1 ? ' rep' : ' reps');
+       if (currentEl) currentEl.textContent = repsText(current);
+       if (targetEl) targetEl.textContent = 'Goal: ' + repsText(goal);
        moduleEl.classList.toggle('goal-complete', goal > 0 && current >= goal);
 
        // Warm the text toward gold as progress increases
@@ -3986,7 +3991,7 @@
          if (filteredWorkout === workoutName) {
            filteredWorkout = null;
          }
-         delete workoutGoals[workoutName];
+         delete workoutRepGoals[workoutName];
          
          saveUserData();
          updateWorkoutMenu();
@@ -4158,7 +4163,10 @@
      let lastHikingInputs={steps: 10000, intensity: 'moderate'}; // last saved hiking inputs
     let lastMountainBikingInputs={duration: 45, intensity: '8', customMet: null}; // last saved mountain biking inputs
     let lastEllipticalInputs={duration: 30, calories: null};
-    let workoutGoals={}; // workoutName -> goal volume (weight*reps) for today
+    // Today's Goal on the workout entry screen counts reps: workoutName -> goal reps for one day.
+    // Saved as workoutRepGoals (the old workoutGoals field held weight x reps volume and is no longer read).
+    const DEFAULT_REP_GOAL = 100;
+    let workoutRepGoals={};
      let foodDataByDate={};  // date -> food data for that date
      let customFoods={};     // custom food name -> {name, calories, icon, imageUrl}
      let weightLoggingClosed={}; // date -> whether weight logging was closed for that date
@@ -6907,9 +6915,9 @@
        if (!workoutName) return;
        const amount = parseFloat(document.getElementById(prefix + 'GoalAmount').value);
        if (!amount || amount <= 0) {
-         delete workoutGoals[workoutName];
+         delete workoutRepGoals[workoutName];
        } else {
-         workoutGoals[workoutName] = amount;
+         workoutRepGoals[workoutName] = amount;
        }
        saveUserData();
        const dateStr = document.getElementById(prefix === 'workout' ? 'workoutDate' : 'mobileWorkoutDate').value || todayStr();
@@ -6920,8 +6928,8 @@
        const modal = document.getElementById('workoutEntryModal');
        if (modal && modal.dataset.workoutName) {
          const amount = parseFloat(document.getElementById('workoutGoalAmount').value) || 0;
-         workoutGoals[modal.dataset.workoutName] = amount > 0 ? amount : undefined;
-         if (!amount) delete workoutGoals[modal.dataset.workoutName];
+         workoutRepGoals[modal.dataset.workoutName] = amount > 0 ? amount : undefined;
+         if (!amount) delete workoutRepGoals[modal.dataset.workoutName];
          updateGoalModule('workout', modal.dataset.workoutName, document.getElementById('workoutDate').value || todayStr());
        }
      });
@@ -6930,8 +6938,8 @@
        const modal = document.getElementById('mobileWorkoutEntryModal');
        if (modal && modal.dataset.workoutName) {
          const amount = parseFloat(document.getElementById('mobileWorkoutGoalAmount').value) || 0;
-         if (!amount) delete workoutGoals[modal.dataset.workoutName];
-         else workoutGoals[modal.dataset.workoutName] = amount;
+         if (!amount) delete workoutRepGoals[modal.dataset.workoutName];
+         else workoutRepGoals[modal.dataset.workoutName] = amount;
          updateGoalModule('mobileWorkout', modal.dataset.workoutName, document.getElementById('mobileWorkoutDate').value || todayStr());
        }
      });
