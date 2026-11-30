@@ -84,7 +84,7 @@ const stub = (opts) => `
     check("today's receipt: 1,850 + 300 − 1,700 = 450 deficit (green)",
       /Maintenance 1,850/.test(s.today) && /Cardio \+300/.test(s.today) && /Eaten −1,700/.test(s.today) && /Deficit today ✓ 450/.test(s.today) && /deficit-good/.test(s.todayClass), s.today);
     check(`7-day total is ${EXPECT_TOTAL.toLocaleString()} kcal deficit, unlogged day left out`,
-      s.summary.includes(`${EXPECT_TOTAL.toLocaleString()} kcal deficit`) && s.summaryGood && /Under on 5 of 6 logged days/.test(s.summary) && /1 day with no food logged left out/.test(s.summary), s.summary);
+      s.summary.includes(`${EXPECT_TOTAL.toLocaleString()} calorie deficit`) && s.summaryGood && /Under on 5 of 6 logged days/.test(s.summary) && /1 day with no food logged left out/.test(s.summary), s.summary);
     check('fat equivalent shown (1,350 / 3,500 ≈ 0.4 lb)', /≈ 0\.4 lb of fat/.test(s.summary), s.summary);
     check('desktop card shows the same summary', s.desktopSummary === s.summary, s.desktopSummary);
     check('7 days is selected', JSON.stringify(s.active) === '["7"]', s.active);
@@ -93,13 +93,13 @@ const stub = (opts) => `
     await page.waitForTimeout(450);
     await page.click('#mobile-slide-2 .seg-btn[data-range="30"]');
     s = await state(page);
-    check('30 days: 30 bars, same total (no other food logged)', s.labels.length === 30 && s.summary.startsWith('Last 30 days') && s.summary.includes(`${EXPECT_TOTAL.toLocaleString()} kcal deficit`), [s.labels.length, s.summary]);
+    check('30 days: 30 bars, same total (no other food logged)', s.labels.length === 30 && s.summary.startsWith('Last 30 days') && s.summary.includes(`${EXPECT_TOTAL.toLocaleString()} calorie deficit`), [s.labels.length, s.summary]);
     check('the chosen range is remembered on this device', await page.evaluate(() => localStorage.getItem('deficitRange')) === '30');
 
     // an over day in the tooltip footer
     const footer = await page.evaluate(() => { const i = mobileTotalChart.$rows.findIndex(r => r.logged && r.deficit < 0);
       return mobileTotalChart.options.plugins.tooltip.callbacks.footer([{ chart: mobileTotalChart, dataIndex: i }]); });
-    check('tooltip says "Over by 500 kcal" on the over day', footer === 'Over by 500 kcal', footer);
+    check('tooltip says "Over by 500 calories" on the over day', footer === 'Over by 500 calories', footer);
 
     // light theme recolors
     await page.evaluate(() => applyTheme('light'));

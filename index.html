@@ -1209,7 +1209,7 @@
            <input id="logFoodQuantity" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="1" value="1" />
          </div>
          <div class="result" id="logFoodResult">
-           <div class="math" id="logFoodCalcDisplay">Total: 0 kcal</div>
+           <div class="math" id="logFoodCalcDisplay">Total: 0 calories</div>
          </div>
          <div class="user-actions">
            <button class="primary" id="logFoodSubmit">Log Calories</button>
@@ -1896,7 +1896,7 @@
        emailEl.textContent = email || 'Signed in';
        document.getElementById('profileAvatar').textContent = email ? email.trim()[0] : '🙂';
        const bits = [];
-       if (userProfile && userProfile.bmr) bits.push('BMR ' + Math.round(userProfile.bmr).toLocaleString() + ' kcal/day');
+       if (userProfile && userProfile.bmr) bits.push('BMR ' + Math.round(userProfile.bmr).toLocaleString() + ' calories/day');
        if (userProfile && userProfile.weight) bits.push(userProfile.weight + ' lb');
        document.getElementById('profileMeta').textContent = bits.join(' · ');
        if (typeof fillProfileForm === 'function') fillProfileForm();
@@ -3250,7 +3250,7 @@
        const total = Math.round(perServing * qty);
        const display = document.getElementById('logFoodCalcDisplay');
        if (display) {
-         display.textContent = `Total: ${total} kcal (${perServing} × ${qty})`;
+         display.textContent = `Total: ${total} calories (${perServing} × ${qty})`;
        }
      }
 
@@ -3999,7 +3999,7 @@
                <button class="tile-corner delete-btn food-delete-btn" type="button" data-food-name="${escapeHtmlAttr(food.name)}" aria-label="Delete ${escapeHtmlAttr(food.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
                ${renderMenuIcon(food, '🍽️')}
                <div class="tile-name">${escapeHtmlAttr(food.name)}</div>
-               <div class="tile-meta">${food.calories} kcal / serving</div>
+               <div class="tile-meta">${food.calories} calories / serving</div>
              </div>
            `;
          });
@@ -4035,7 +4035,7 @@
        
        if (w > 0 && s > 0 && g >= 0 && m > 0) {
          const total = calcTreadmillKcal(w, s, g, m);
-         document.getElementById('mobileTresult').innerHTML = `<div class='math'>Preview ≈ ${Math.round(total)} kcal</div>`;
+         document.getElementById('mobileTresult').innerHTML = `<div class='math'>Preview ≈ ${Math.round(total)} calories</div>`;
        } else {
          document.getElementById('mobileTresult').innerHTML = '';
        }
@@ -4048,7 +4048,7 @@
        
        if (w > 0 && steps > 0) {
          const total = calcHikingKcal(w, steps, intensity);
-         document.getElementById('mobileHresult').innerHTML = `<div class='math'>Preview ≈ ${Math.round(total)} kcal</div>`;
+         document.getElementById('mobileHresult').innerHTML = `<div class='math'>Preview ≈ ${Math.round(total)} calories</div>`;
        } else {
          document.getElementById('mobileHresult').innerHTML = '';
        }
@@ -4063,7 +4063,7 @@
        
        if (w > 0 && m > 0 && met > 0) {
          const total = calcStairKcal(w, m, met);
-         document.getElementById('mobileMbresult').innerHTML = `<div class='math'>Preview ≈ ${Math.round(total)} kcal</div>`;
+         document.getElementById('mobileMbresult').innerHTML = `<div class='math'>Preview ≈ ${Math.round(total)} calories</div>`;
        } else {
          document.getElementById('mobileMbresult').innerHTML = '';
        }
@@ -4118,7 +4118,7 @@
          // ===== State =====
      let bmr=0;
      let basalByDate={};     // date -> BMR for that date
-     let activityByDate={};  // date -> sum of activity kcal for that date
+     let activityByDate={};  // date -> sum of activity calories for that date
      let weightByDate={};    // date -> weight for that date
     let weightGoal=null;    // target weight goal (lbs), persisted to Firebase
      let workoutDataByDate={}; // date -> workout data for that date
@@ -4339,14 +4339,14 @@
                title: (items) => { const r = items.length && items[0].chart.$rows[items[0].dataIndex]; return r ? longDateLabel(r) : ''; },
                label: (item) => {
                  const r = item.chart.$rows[item.dataIndex];
-                 if (item.dataset.stack === 'eaten') return r.logged ? `Eaten: ${fmtKcal(r.eaten)} kcal` : 'Eaten: no food logged';
+                 if (item.dataset.stack === 'eaten') return r.logged ? `Eaten: ${fmtKcal(r.eaten)} calories` : 'Eaten: no food logged';
                  if (item.dataset.label === 'Cardio' && !r.cardio) return null;
-                 return `${item.dataset.label}: ${fmtKcal(item.raw)} kcal`;
+                 return `${item.dataset.label}: ${fmtKcal(item.raw)} calories`;
                },
                footer: (items) => {
                  const r = items.length && items[0].chart.$rows[items[0].dataIndex];
                  if (!r || !r.logged) return '';
-                 return r.deficit >= 0 ? `Deficit: ${fmtKcal(r.deficit)} kcal ✓` : `Over by ${fmtKcal(r.deficit)} kcal`;
+                 return r.deficit >= 0 ? `Deficit: ${fmtKcal(r.deficit)} calories ✓` : `Over by ${fmtKcal(r.deficit)} calories`;
                },
              } },
            },
@@ -4364,7 +4364,7 @@
      function renderDeficitToday(el, r) {
        if (!el) return;
        const row = (lbl, val, cls = '') => `<div class="rc-row ${cls}"><span class="rc-lbl">${lbl}</span><span class="rc-val">${val}</span></div>`;
-       let html = `<div class="rc-title">Today</div>`
+       let html = `<div class="rc-title">Today · calories</div>`
          + row('<i class="sw sw-maint"></i>Maintenance', fmtKcal(r.maintenance))
          + row('<i class="sw sw-cardio"></i>Cardio', '+' + fmtKcal(r.cardio))
          + row(`<i class="sw ${r.logged ? (r.deficit >= 0 ? 'sw-under' : 'sw-over') : 'sw-none'}"></i>Eaten`, r.logged ? '−' + fmtKcal(r.eaten) : '—');
@@ -4392,7 +4392,7 @@
        const lbText = lb >= 0.1 ? `≈ ${lb.toFixed(1)} lb ${total >= 0 ? 'of fat' : 'gained'}` : '';
        el.innerHTML = `<div class="sum-range">${rangeName}</div>
          <div class="sum-line ${total >= 0 ? 'deficit-good' : 'deficit-bad'}">
-           <span class="sum-big">${fmtKcal(total)} kcal ${total >= 0 ? 'deficit' : 'over'}</span>
+           <span class="sum-big">${total >= 0 ? fmtKcal(total) + ' calorie deficit' : fmtKcal(total) + ' calories over'}</span>
            <span class="sum-sub">${lbText}</span>
          </div>
          <div class="sum-days">Under on ${under} of ${logged.length} logged day${logged.length === 1 ? '' : 's'}${rows.length > logged.length ? ` · ${rows.length - logged.length} day${rows.length - logged.length === 1 ? '' : 's'} with no food logged left out` : ''}</div>`;
@@ -5778,14 +5778,14 @@
       const {w,s,g,m}=treadmillInputs();
       if(w>0 && s>0 && g>=0 && m>0){
         const total=calcTreadmillKcal(w,s,g,m);
-        tresult.innerHTML=`<div class='math'>Preview ≈ ${Math.round(total)} kcal</div>`;
+        tresult.innerHTML=`<div class='math'>Preview ≈ ${Math.round(total)} calories</div>`;
       } else {
         tresult.innerHTML='';
       }
     }
          function renderTreadmill(lbs,mph,gradePct,minutes){
        const total=calcTreadmillKcal(lbs,mph,gradePct,minutes);
-       tresult.innerHTML=`<div class='math'>Logged ≈ ${Math.round(total)} kcal</div>`;
+       tresult.innerHTML=`<div class='math'>Logged ≈ ${Math.round(total)} calories</div>`;
        triggerWorkoutConfetti(document.getElementById('tcalc'));
        
        // Save last inputs for next time (speed, incline, duration only - not date)
@@ -5873,7 +5873,7 @@
     });
          function renderStairs(lbs, minutes, met){
        const total=calcStairKcal(lbs, minutes, met);
-       sresult.innerHTML=`<div class='math'>≈ ${Math.round(total)} kcal burned</div>`;
+       sresult.innerHTML=`<div class='math'>≈ ${Math.round(total)} calories burned</div>`;
        triggerWorkoutConfetti(document.getElementById('scalc'));
        
        // Save last inputs for next time (duration, intensity, customMet) - not date
@@ -5953,7 +5953,7 @@
       let met = mbintensity.value==='custom' ? +mbscustom.value : +mbintensity.value;
       if(!w||!m||!met){document.getElementById('mbresult').innerHTML='<p>Please enter all values</p>';return;}
       const total = calcStairKcal(w, m, met);
-      document.getElementById('mbresult').innerHTML=`<div class='math'>≈ ${Math.round(total)} kcal burned</div>`;
+      document.getElementById('mbresult').innerHTML=`<div class='math'>≈ ${Math.round(total)} calories burned</div>`;
       triggerWorkoutConfetti(document.getElementById('mbcalc'));
       
       lastMountainBikingInputs = {
@@ -6420,7 +6420,7 @@
        const selectedDate = document.getElementById('mobileTdate').value || todayStr();
        
        const total = calcTreadmillKcal(w, s, g, m);
-       document.getElementById('mobileTresult').innerHTML = `<div class='math'>Logged ≈ ${Math.round(total)} kcal</div>`;
+       document.getElementById('mobileTresult').innerHTML = `<div class='math'>Logged ≈ ${Math.round(total)} calories</div>`;
        triggerWorkoutConfetti(document.getElementById('mobileTcalc'));
        addActivityForToday(total, selectedDate);
        
@@ -6491,7 +6491,7 @@
        const selectedDate = document.getElementById('mobileHdate').value || todayStr();
        
        const total = calcHikingKcal(w, steps, intensity);
-       document.getElementById('mobileHresult').innerHTML = `<div class='math'>Logged ≈ ${Math.round(total)} kcal</div>`;
+       document.getElementById('mobileHresult').innerHTML = `<div class='math'>Logged ≈ ${Math.round(total)} calories</div>`;
        triggerWorkoutConfetti(document.getElementById('mobileHcalc'));
        addActivityForToday(total, selectedDate);
        
@@ -6561,7 +6561,7 @@
        
        const selectedDate = document.getElementById('mobileMbdate').value || todayStr();
        const total = calcStairKcal(w, m, met);
-       document.getElementById('mobileMbresult').innerHTML = `<div class='math'>Logged ≈ ${Math.round(total)} kcal</div>`;
+       document.getElementById('mobileMbresult').innerHTML = `<div class='math'>Logged ≈ ${Math.round(total)} calories</div>`;
        triggerWorkoutConfetti(document.getElementById('mobileMbcalc'));
        addActivityForToday(total, selectedDate);
        
@@ -6663,7 +6663,7 @@
        const selectedDate = document.getElementById('mobileSdate').value || todayStr();
        
        const total = calcStairKcal(w, m, met);
-       document.getElementById('mobileSresult').innerHTML = `<div class='math'>≈ ${Math.round(total)} kcal burned</div>`;
+       document.getElementById('mobileSresult').innerHTML = `<div class='math'>≈ ${Math.round(total)} calories burned</div>`;
        triggerWorkoutConfetti(document.getElementById('mobileScalc'));
        addActivityForToday(total, selectedDate);
        
@@ -6755,7 +6755,7 @@
        saveUserData();
        updateFoodMenu();
        
-       document.getElementById('mobileCustomFoodResult').innerHTML = `<div class='math'>Added: ${name} (${calories} kcal / serving)</div>`;
+       document.getElementById('mobileCustomFoodResult').innerHTML = `<div class='math'>Added: ${name} (${calories} calories / serving)</div>`;
        
        const closingSheet = document.getElementById('mobileCustomFoodModal');
        clearTimeout(closingSheet._closeTimer);
@@ -6806,7 +6806,7 @@
        
        saveUserData();
        updateCharts();
-       document.getElementById('logFoodCalcDisplay').textContent = `Logged: ${totalCalories} kcal (${quantity} x ${perServing})`;
+       document.getElementById('logFoodCalcDisplay').textContent = `Logged: ${totalCalories} calories (${quantity} x ${perServing})`;
        setTimeout(() => hideMobileLogFoodModal(), 1200);
      });
      

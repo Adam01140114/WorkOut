@@ -39,6 +39,8 @@ swiping still works), dialogs as bottom sheets (tap outside or Escape closes the
 doesn't zoom, 40px+ touch targets, and safe-area padding for the notch and home bar. Colors are CSS variables at
 the top of the stylesheet; Settings > Theme switches to light mode with `<html data-theme="light">`. Charts share
 one look from `applyChartLook()` (theme colors, short dates like "Nov 9"). Chart.js is pinned to 4.6.2.
+Energy is always shown as "calories" (US food-label Calories, the same unit as kcal), never "kcal"; `test/ui-test.js`
+fails if the word "kcal" appears in `index.html`.
 
 ## Tests
 

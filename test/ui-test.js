@@ -139,6 +139,17 @@ const STUB = `
     check('a food can get an uploaded photo too', /^img:/.test(state.ref || '') && state.images.includes(state.ref.slice(4)), state);
     await page.waitForTimeout(1300); // the add-food sheet closes itself
 
+    // ---- calories, not kcal (US food labels) ----
+    const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const kcalWords = html.match(/(?<![A-Za-z_])kcal(?![A-Za-z_])/gi) || [];
+    check('the app never says "kcal" (it says calories)', kcalWords.length === 0, kcalWords.length);
+    await page.evaluate(() => { showMobileFoodMenu(); });
+    const tileMeta = await page.textContent('#mobileFoodModal .tile-meta');
+    await page.evaluate(() => { hideMobileFoodMenu(); showMobileLogFoodModal(customFoods['Chicken Salad']); });
+    const logTotal = await page.textContent('#logFoodCalcDisplay');
+    check('food shows "450 calories / serving" and "Total: 450 calories"', tileMeta.trim() === '450 calories / serving' && /^Total: 450 calories/.test(logTotal), [tileMeta, logTotal]);
+    await page.click('#closeLogFood');
+
     // ---- delete from the edit sheet ----
     await page.evaluate(() => showMobileAddWorkoutModal('Squat'));
     await page.click('#mobileDeleteWorkoutBtn');

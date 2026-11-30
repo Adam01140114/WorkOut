@@ -64,7 +64,7 @@ const STUB = `
     const expectBmr = await page.evaluate(() => Math.round(calcBMR(30, 170, 5, 10)));
     check('Save writes the new weight and BMR to your profile', upd && upd[1].weight === 170 && Math.round(upd[1].bmr) === expectBmr, upd);
     check('the profile card and today\'s maintenance use the new BMR',
-      f.meta === `BMR ${expectBmr.toLocaleString()} kcal/day · 170 lb` && await page.evaluate((b) => basalByDate[todayStr()] === b, expectBmr), [f.meta, expectBmr]);
+      f.meta === `BMR ${expectBmr.toLocaleString()} calories/day · 170 lb` && await page.evaluate((b) => basalByDate[todayStr()] === b, expectBmr), [f.meta, expectBmr]);
     check('after saving: "Saved ✓" and Save is off again', f.success === 'Saved ✓' && f.saveDisabled === true, f);
 
     // validation
