@@ -139,6 +139,9 @@
     input[type="number"]{-moz-appearance:textfield}
     input[type="file"]{display:none}
     .row{display:flex;gap:10px}
+    .unit-input{position:relative}
+    .unit-input input{padding-right:44px}
+    .unit-input .unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:15px;font-weight:600;pointer-events:none}
     .row > *{flex:1;min-width:0}
     #mobileWorkoutWeight,#mobileWorkoutReps,#workoutWeight,#workoutReps{min-height:58px;font-size:22px;font-weight:650;letter-spacing:.01em}
 
@@ -411,6 +414,11 @@
       .list-group button .chev{color:var(--faint);font-size:20px;line-height:1}
       .list-group button.danger-btn{color:var(--danger)}
       .list-caption{color:var(--faint);font-size:13px;padding:0 6px;margin-top:-4px}
+      .list-caption .inline-link{display:inline;min-height:40px;padding:8px 4px;font-size:13px}
+      .profile-form h2{text-align:left}
+      .profile-form .chart-subtitle{margin-bottom:16px}
+      .profile-subhead{font-size:15px;text-align:left;margin:6px 0 12px;padding-top:14px;border-top:1px solid var(--border)}
+      .profile-form .primary{width:100%;margin:6px 0 0}
     }
     @media (max-width:360px){
       .mobile-slide{padding-left:12px;padding-right:12px}
@@ -604,14 +612,57 @@
                <div class="profile-meta" id="profileMeta"></div>
              </div>
            </section>
+           <section class="m-card profile-form" id="profileDetails">
+             <h2>Your details</h2>
+             <p class="chart-subtitle">Used to work out your maintenance calories (BMR).</p>
+             <div class="profile-fields">
+               <div class="field">
+                 <label class="label" for="profileAge">Age</label>
+                 <input id="profileAge" type="number" inputmode="numeric" min="1" step="1" />
+               </div>
+               <div class="field">
+                 <span class="label" id="profileHeightLabel">Height</span>
+                 <div class="row">
+                   <div class="unit-input"><input id="profileHeightFt" type="number" inputmode="numeric" min="0" step="1" aria-labelledby="profileHeightLabel profileHeightFtUnit" /><span class="unit" id="profileHeightFtUnit">ft</span></div>
+                   <div class="unit-input"><input id="profileHeightIn" type="number" inputmode="numeric" min="0" max="11" step="1" aria-labelledby="profileHeightLabel profileHeightInUnit" /><span class="unit" id="profileHeightInUnit">in</span></div>
+                 </div>
+               </div>
+               <div class="field">
+                 <label class="label" for="profileWeight">Weight</label>
+                 <div class="unit-input"><input id="profileWeight" type="number" inputmode="decimal" min="1" step="0.1" /><span class="unit">lb</span></div>
+               </div>
+             </div>
+             <h3 class="profile-subhead">Display</h3>
+             <div class="profile-fields">
+               <div class="field">
+                 <label class="label" for="profileTheme">Theme</label>
+                 <select id="profileTheme">
+                   <option value="dark">Dark</option>
+                   <option value="light">Light</option>
+                 </select>
+               </div>
+               <div class="field">
+                 <label class="label" for="profileTimescale">Charts group by</label>
+                 <select id="profileTimescale">
+                   <option value="day">Day</option>
+                   <option value="week">Week</option>
+                   <option value="month">Month</option>
+                   <option value="year">Year</option>
+                 </select>
+               </div>
+             </div>
+             <button class="primary" id="saveProfileDetails" disabled>Save changes</button>
+             <div id="profileDetailsError" class="error-message hidden" role="alert"></div>
+             <div id="profileDetailsSuccess" class="success-message hidden" role="status"></div>
+           </section>
            <div class="list-group">
-             <button class="settings-btn" id="mobileOpenSettings" disabled><span>Settings</span><span class="chev" aria-hidden="true">›</span></button>
              <button class="logout-btn" id="mobileLogoutBtn"><span>Log out</span><span class="chev" aria-hidden="true">›</span></button>
            </div>
            <div class="list-group">
              <button class="danger-btn" id="mobileDeleteAccountBtn"><span>Delete account</span></button>
            </div>
            <p class="list-caption">Deleting your account can't be undone.</p>
+           <p class="list-caption">Screen looks broken? <button type="button" class="link-btn inline-link" onclick="emergencyLayoutFix()">Fix layout</button></p>
          </div>
        </div>
 
@@ -1848,6 +1899,7 @@
        if (userProfile && userProfile.bmr) bits.push('BMR ' + Math.round(userProfile.bmr).toLocaleString() + ' kcal/day');
        if (userProfile && userProfile.weight) bits.push(userProfile.weight + ' lb');
        document.getElementById('profileMeta').textContent = bits.join(' · ');
+       if (typeof fillProfileForm === 'function') fillProfileForm();
      }
 
          function showApp() {
@@ -2045,57 +2097,101 @@
     
 
 
-    document.getElementById('saveSettings').addEventListener('click', async () => {
-      // Check if user is authenticated
-      if (!currentUser) {
-        const errorDiv = document.getElementById('settingsError');
-        errorDiv.textContent = 'Please log in to save settings';
-        errorDiv.classList.remove('hidden');
-        return;
-      }
+    // Save age/height/weight (recomputes BMR) plus theme and chart grouping.
+    // Used by the Settings dialog (desktop) and the Profile screen (phone).
+    async function saveProfileSettings({ age, heightFt, heightIn, weight, theme, timescale }) {
+      if (!currentUser) throw new Error('Please log in to save your details.');
+      if (!age || !heightFt || !weight) throw new Error('Please fill in age, height and weight.');
+      if (heightIn < 0 || heightIn > 11) throw new Error('Inches should be between 0 and 11.');
+      const bmr = calcBMR(age, weight, heightFt, heightIn);
+      userProfile = { ...userProfile, age, heightFt, heightIn, weight, bmr };
+      currentTheme = theme;
+      defaultTimescale = timescale;
+      await db.collection('users').doc(currentUser.uid).update(userProfile);
+      await saveUserData();
+      renderBMR(age, weight, heightFt, heightIn);
+      applyTheme(theme);
+      updateProfileCard();
+    }
 
-      const age = +document.getElementById('settingsAge').value;
-      const heightFt = +document.getElementById('settingsHeightFt').value;
-      const heightIn = +document.getElementById('settingsHeightIn').value;
-      const weight = +document.getElementById('settingsWeight').value;
-      const theme = document.getElementById('settingsTheme').value;
-      const timescale = document.getElementById('settingsTimescale').value;
+    document.getElementById('saveSettings').addEventListener('click', async () => {
       const errorDiv = document.getElementById('settingsError');
       const successDiv = document.getElementById('settingsSuccess');
-
-      if (!age || !heightFt || !weight) {
-        errorDiv.textContent = 'Please fill in all fields';
-        errorDiv.classList.remove('hidden');
-        successDiv.classList.add('hidden');
-        return;
-      }
-
       try {
-        const bmr = calcBMR(age, weight, heightFt, heightIn);
-        userProfile = { ...userProfile, age, heightFt, heightIn, weight, bmr };
-        currentTheme = theme;
-        defaultTimescale = timescale;
-        
-        await db.collection('users').doc(currentUser.uid).update(userProfile);
-        await saveUserData();
-        
-                 // Update BMR calculation
-         renderBMR(age, weight, heightFt, heightIn);
-         
-        // Apply theme
-        applyTheme(theme);
-        
-        // Reinitialize mobile layout to prevent breaking
+        await saveProfileSettings({
+          age: +document.getElementById('settingsAge').value,
+          heightFt: +document.getElementById('settingsHeightFt').value,
+          heightIn: +document.getElementById('settingsHeightIn').value,
+          weight: +document.getElementById('settingsWeight').value,
+          theme: document.getElementById('settingsTheme').value,
+          timescale: document.getElementById('settingsTimescale').value,
+        });
         reinitializeMobileLayout();
-        
         errorDiv.classList.add('hidden');
         successDiv.textContent = 'Settings saved successfully!';
         successDiv.classList.remove('hidden');
         hideSettings();
+        fillProfileForm(true);
       } catch (error) {
         errorDiv.textContent = error.message;
         errorDiv.classList.remove('hidden');
         successDiv.classList.add('hidden');
+      }
+    });
+
+    // ===== Profile screen: your details, editable in place =====
+    const PROFILE_FIELDS = ['profileAge', 'profileHeightFt', 'profileHeightIn', 'profileWeight', 'profileTheme', 'profileTimescale'];
+    let profileFormDirty = false;
+    function fillProfileForm(force = false) {
+      // Fill from the saved profile, but never over something you're in the middle of editing.
+      if (!document.getElementById('profileAge') || (profileFormDirty && !force)) return;
+      const p = userProfile || {};
+      document.getElementById('profileAge').value = p.age ?? '';
+      document.getElementById('profileHeightFt').value = p.heightFt ?? '';
+      document.getElementById('profileHeightIn').value = p.heightIn ?? '';
+      document.getElementById('profileWeight').value = p.weight ?? '';
+      document.getElementById('profileTheme').value = currentTheme || 'dark';
+      document.getElementById('profileTimescale').value = defaultTimescale || 'day';
+      profileFormDirty = false;
+      document.getElementById('saveProfileDetails').disabled = true;
+    }
+    PROFILE_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const markDirty = () => {
+        profileFormDirty = true;
+        document.getElementById('saveProfileDetails').disabled = false;
+        document.getElementById('profileDetailsSuccess').classList.add('hidden');
+      };
+      el.addEventListener('input', markDirty);
+      el.addEventListener('change', markDirty);
+    });
+    document.getElementById('saveProfileDetails').addEventListener('click', async () => {
+      const btn = document.getElementById('saveProfileDetails');
+      const errorDiv = document.getElementById('profileDetailsError');
+      const successDiv = document.getElementById('profileDetailsSuccess');
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      try {
+        await saveProfileSettings({
+          age: +document.getElementById('profileAge').value,
+          heightFt: +document.getElementById('profileHeightFt').value,
+          heightIn: +document.getElementById('profileHeightIn').value,
+          weight: +document.getElementById('profileWeight').value,
+          theme: document.getElementById('profileTheme').value,
+          timescale: document.getElementById('profileTimescale').value,
+        });
+        errorDiv.classList.add('hidden');
+        fillProfileForm(true);
+        successDiv.textContent = 'Saved ✓';
+        successDiv.classList.remove('hidden');
+      } catch (error) {
+        errorDiv.textContent = error.message;
+        errorDiv.classList.remove('hidden');
+        successDiv.classList.add('hidden');
+        btn.disabled = false;
+      } finally {
+        btn.textContent = 'Save changes';
       }
     });
 
@@ -2145,6 +2241,7 @@
          
          // Update settings modal if it's open
          const settingsWeightInput = document.getElementById('settingsWeight');
+         if (typeof fillProfileForm === 'function') fillProfileForm();
          if (settingsWeightInput) {
            settingsWeightInput.value = weight;
          }
@@ -2232,6 +2329,7 @@
            
            // Update settings modal if it's open
            const settingsWeightInput = document.getElementById('settingsWeight');
+           if (typeof fillProfileForm === 'function') fillProfileForm();
            if (settingsWeightInput) {
              settingsWeightInput.value = weight;
            }
@@ -2343,6 +2441,7 @@
          
          // Apply current theme
          applyTheme(currentTheme);
+         updateProfileCard();
 
          // Check for daily weight logging only if user has a profile
          if (userProfile) {
@@ -6250,7 +6349,6 @@
        // Update the UI
        updateWorkoutMenu();
      });
-     document.getElementById('mobileOpenSettings').addEventListener('click', showSettings);
      document.getElementById('mobileDeleteAccountBtn').addEventListener('click', async () => {
        if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
          try {

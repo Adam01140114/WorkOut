@@ -11,6 +11,9 @@ Live at https://adam01140114.github.io/WorkOut/ (GitHub Pages, `main` branch). T
   device to a 256px square JPEG (about 20 KB) and saved one per document at `users/{uid}/images/{id}`; the workout
   or food stores `imageUrl: "img:<id>"`. They are kept out of the progress document so it stays far from
   Firestore's 1 MB limit. Replaced or deleted pictures are removed on the next save.
+- Profile tab: age, height, weight, theme and chart grouping are shown and edited right on the screen (no Settings
+  dialog on phones). Saving recomputes BMR (maintenance) through `saveProfileSettings()`, which the desktop Settings
+  dialog uses too. Unsaved edits aren't overwritten when you switch tabs.
 - Calorie Deficit card (Nutrition tab): burned = maintenance (BMR, what the body burns at rest) + cardio
   (`activityByDate`: logged cardio and "Add calories"), compared with food eaten. Bars per day: blue = burned,
   eaten = green when under, red when over, gray when no food was logged. Today's numbers are shown as a receipt;
@@ -43,6 +46,7 @@ one look from `applyChartLook()` (theme colors, short dates like "Nov 9"). Chart
     node test/app-auth-test.js    # headless Chrome sign-in flow with Firebase stubbed (needs playwright-core)
     node test/ui-test.js          # phone UI: photo upload, edit/delete, tabs, sheets, no overflow at 320-430px (needs playwright-core)
     node test/deficit-test.js     # Calorie Deficit: BMR fill-in, unlogged days left out, colors, totals, ranges (needs playwright-core)
+    node test/profile-test.js     # Profile tab details: fill, edit, save (BMR), validation, theme, Settings sync (needs playwright-core)
     node test/goal-test.js        # Today's Goal on the workout entry screen: reps, 100-rep default (needs playwright-core)
 
 Run both before deploying rule or sign-in changes.
