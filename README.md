@@ -35,7 +35,7 @@ Deploy rule changes (Firebase CLI logged in with access to the project):
 ## Design
 
 Phone first (the phone layout applies at 768px wide and below): a bottom tab bar (Activity, Nutrition, Profile;
-swiping still works), dialogs as bottom sheets (tap outside or Escape closes them), 16px+ text fields so iOS
+swiping still works), dialogs as cards centered on the screen (tap outside or Escape closes them), 16px+ text fields so iOS
 doesn't zoom, 40px+ touch targets, and safe-area padding for the notch and home bar. Colors are CSS variables at
 the top of the stylesheet; Settings > Theme switches to light mode with `<html data-theme="light">`. Charts share
 one look from `applyChartLook()` (theme colors, short dates like "Nov 9"). Chart.js is pinned to 4.6.2.
@@ -46,7 +46,7 @@ fails if the word "kcal" appears in `index.html`.
 
     node test/rules-test.js       # checks firestore.rules with Google's rules test API (no real data touched)
     node test/app-auth-test.js    # headless Chrome sign-in flow with Firebase stubbed (needs playwright-core)
-    node test/ui-test.js          # phone UI: photo upload, edit/delete, tabs, sheets, no overflow at 320-430px (needs playwright-core)
+    node test/ui-test.js          # phone UI: photo upload, edit/delete, tabs, centered dialogs, no overflow at 320-430px (needs playwright-core)
     node test/deficit-test.js     # Calorie Deficit: BMR fill-in, unlogged days left out, colors, totals, ranges (needs playwright-core)
     node test/profile-test.js     # Profile tab details: fill, edit, save (BMR), validation, theme, Settings sync (needs playwright-core)
     node test/goal-test.js        # Today's Goal on the workout entry screen: reps, 100-rep default (needs playwright-core)

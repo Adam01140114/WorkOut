@@ -3,7 +3,8 @@
 //     paste a link instead, reject a non-image file, remove the picture (its document is deleted)
 //   - Delete a workout from its edit sheet
 //   - Tab bar switches screens and the header title; profile shows the email
-//   - Tapping outside a sheet closes it; arrow keys don't switch tabs while a sheet is open
+//   - Tapping outside a dialog closes it; arrow keys don't switch tabs while a dialog is open
+//   - Dialogs sit in the middle of the screen (same gap above and below), not at the bottom
 //   - No sideways scrolling and 16px+ text fields (no iOS zoom) at 320, 375, 390 and 430 px wide
 // Run: node test/ui-test.js   (needs Google Chrome and playwright-core; set PLAYWRIGHT_CORE if needed)
 const path = require('path');
@@ -168,7 +169,7 @@ const STUB = `
     await page.click('#mobileShowFoods').catch(() => {});
     await page.evaluate(() => showMobileFoodMenu());
     await page.waitForTimeout(300);
-    await page.mouse.click(195, 40); // the dimmed area above the sheet
+    await page.mouse.click(6, 6); // the dimmed margin around the dialog
     await page.waitForTimeout(200);
     check('tapping outside a sheet closes it', await page.evaluate(() => document.getElementById('mobileFoodModal').classList.contains('hidden')));
     await page.evaluate(() => showAddCaloriesModal());
@@ -185,7 +186,7 @@ const STUB = `
       const { ctx: c2, page: p2 } = await open(width);
       await p2.addStyleTag({ content: '*,*::before,*::after{transition:none !important;animation:none !important}' });
       const res = await p2.evaluate(() => {
-        const out = { overflow: [], smallInputs: [], smallTargets: [] };
+        const out = { overflow: [], smallInputs: [], smallTargets: [], offCenter: [] };
         const docW = document.documentElement.clientWidth;
         const scan = () => {
           document.querySelectorAll('.mobile-slide.active *, .modal-overlay:not(.hidden) .modal *').forEach(el => {
@@ -201,9 +202,12 @@ const STUB = `
           });
         };
         scan();
-        for (const show of [() => showMobileAddWorkoutModal('Bench Press'), () => showMobileWorkoutEntryModal('Bench Press'), () => showMobileTreadmillModal(), () => showSettings()]) {
+        for (const show of [() => showMobileAddWorkoutModal('Bench Press'), () => showMobileWorkoutEntryModal('Bench Press'), () => showMobileTreadmillModal(), () => showMobileFoodMenu(), () => showAddCaloriesModal(), () => showSettings()]) {
           document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
           show(); scan();
+          const m = document.querySelector('.modal-overlay:not(.hidden) .modal');
+          if (m) { const r = m.getBoundingClientRect(), above = r.top, below = innerHeight - r.bottom;
+            if (Math.abs(above - below) > 2 || above < 15) out.offCenter.push(m.parentElement.id + ':' + Math.round(above) + '/' + Math.round(below)); }
         }
         document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
         for (const i of [1, 2]) { showSlide(i); scan(); }
@@ -212,6 +216,7 @@ const STUB = `
         return out;
       });
       check(`${width}px: nothing spills off the side`, res.overflow.length === 0 && !res.pageScrollsSideways, res.overflow.slice(0, 6));
+      check(`${width}px: dialogs are centered vertically`, res.offCenter.length === 0, res.offCenter);
       check(`${width}px: text fields are 16px+ (no iOS zoom)`, res.smallInputs.length === 0, res.smallInputs);
       check(`${width}px: buttons are at least 40px tall`, res.smallTargets.length === 0, [...new Set(res.smallTargets)].slice(0, 8));
       await c2.close();
