@@ -2,848 +2,398 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-     <title>WorkSmart - Calorie Tracker</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c11" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Calories" />
+  <title>Smart Calorie Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <style>
+    /* ==========================================================================
+       Smart Calorie Tracker: design system
+       Phone first: bottom tab bar, bottom-sheet dialogs, 16px+ fields (no iOS zoom),
+       48px touch targets, safe areas. Dark theme by default; light theme via
+       <html data-theme="light"> (set by applyTheme from Settings).
+       ========================================================================== */
     :root{
-      --bg: #0b0f14;
-      --card: #121821;
-      --muted: #8aa0b4;
-      --text: #e9f0f6;
-      --accent: #6ee7b7;
-      --accent-2: #60a5fa;
-      --danger: #f87171;
-      --ring: rgba(110,231,183,.45);
-      --radius: 18px;
+      color-scheme: dark;
+      --bg:#090c11;
+      --surface:#11161e;
+      --surface-2:#171e28;
+      --surface-3:#1f2834;
+      --input-bg:#0d1218;
+      --border:rgba(255,255,255,.07);
+      --border-strong:rgba(255,255,255,.13);
+      --text:#eef2f7;
+      --muted:#93a2b6;
+      --faint:#617086;
+      --accent:#6ee7b7;
+      --accent-2:#60a5fa;
+      --accent-strong:#6ee7b7;
+      --accent-soft:rgba(110,231,183,.13);
+      --accent-ink:#06150f;
+      --gradient:linear-gradient(135deg,#6ee7b7 0%,#60a5fa 100%);
+      --danger:#f87171;
+      --danger-soft:rgba(248,113,113,.12);
+      --gold:#fbbf24;
+      --ring:rgba(110,231,183,.45);
+      --scrim:rgba(2,5,9,.62);
+      --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.28);
+      --shadow-lg:0 24px 60px rgba(0,0,0,.5);
+      --chart-grid:rgba(255,255,255,.06);
+      --r-xl:26px; --r-lg:20px; --r-md:14px; --r-sm:10px;
+      --radius:20px;
+      --card:var(--surface); /* older name, still used by a few inline styles */
+      --safe-top:env(safe-area-inset-top,0px);
+      --safe-bottom:env(safe-area-inset-bottom,0px);
+      --header-h:52px;
+      --tabbar-h:62px;
+      --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif;
+      --ease:cubic-bezier(.2,.8,.2,1);
     }
-    *{box-sizing:border-box}
-    body{margin:0;font-family:ui-sans-serif,system-ui;-webkit-font-smoothing:antialiased;color:var(--text);background:var(--bg);padding:24px}
-    .wrap{max-width:880px;margin:0 auto}
-    h1,h2,h3{text-align:center}
-    .card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:18px}
-    .field{margin-bottom:12px;text-align:left}
-    .label{font-size:14px;color:var(--muted);margin-bottom:4px;display:block;text-align:left}
-    input, select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#0e141b;color:var(--text)}
-    #mobileWorkoutDate,#mobileWorkoutWeight,#mobileWorkoutReps{min-height:3.2em;padding:18px 14px;font-size:18px}
-    input[type="date"]{cursor:pointer;-webkit-appearance:none;-moz-appearance:none;appearance:none}
-    input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1}
-    button{padding:10px 16px;border-radius:10px;border:none;cursor:pointer;font-weight:600;display:block;margin:8px auto}
-    .primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#081018}
-    .ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,.2)}
-    .result{margin-top:10px;min-height:38px;text-align:left}
-    .math{background:#0c1218;border:1px dashed rgba(255,255,255,.2);padding:8px;border-radius:10px;font-family:monospace;white-space:pre-wrap}
-    canvas{background:#0e141b;border-radius:10px;padding:10px}
-    /* Confetti library canvas must stay transparent and on top of modals */
-    body > canvas[style*="position: fixed"],
-    body > canvas[style*="position:fixed"]{
-      background:transparent !important;
-      padding:0 !important;
-      border-radius:0 !important;
-      pointer-events:none !important;
-      z-index:2147483647 !important;
+    :root[data-theme="light"]{
+      color-scheme: light;
+      --bg:#f2f4f8;
+      --surface:#ffffff;
+      --surface-2:#f5f7fa;
+      --surface-3:#e8ecf2;
+      --input-bg:#f7f9fc;
+      --border:rgba(15,23,42,.08);
+      --border-strong:rgba(15,23,42,.16);
+      --text:#0f172a;
+      --muted:#55657a;
+      --faint:#8a97a8;
+      --accent-strong:#059669;
+      --accent-soft:rgba(16,185,129,.12);
+      --danger:#dc2626;
+      --danger-soft:rgba(220,38,38,.09);
+      --ring:rgba(16,185,129,.35);
+      --scrim:rgba(15,23,42,.38);
+      --shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);
+      --shadow-lg:0 24px 60px rgba(15,23,42,.18);
+      --chart-grid:rgba(15,23,42,.07);
     }
-    .hidden{display:none}
-    .workout-container{border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:16px;background:rgba(107,114,128,0.05);margin:8px 0}
-    .workout-container.hidden{display:none !important}
-    .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .no-data-message{text-align:center;padding:20px;color:var(--muted)}
-    .menu-tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border:1px solid rgba(255,255,255,.15);border-radius:14px;background:#0e141b;cursor:pointer}
-    .menu-emoji{font-size:28px}
-    .menu-image{width:40px;height:40px;object-fit:cover;border-radius:10px;display:block}
-    .menu-icon-wrap{display:flex;align-items:center;justify-content:center;min-height:40px}
-    .chart-subtitle{text-align:center;color:var(--muted);font-size:13px;margin:-8px 0 12px;font-weight:500}
-    .weight-projection-badge{
-      display:flex;align-items:center;justify-content:center;gap:10px;
-      margin:-4px auto 14px;padding:10px 16px;max-width:320px;
-      background:linear-gradient(135deg,rgba(96,165,250,.12),rgba(110,231,183,.1));
-      border:1px solid rgba(96,165,250,.25);border-radius:14px;color:var(--text);font-size:14px
-    }
+
+    /* ---------- Base ---------- */
+    *,*::before,*::after{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    body{margin:0;padding:24px;font-family:var(--font);font-size:16px;line-height:1.45;color:var(--text);background:var(--bg);
+      -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
+    .wrap{max-width:920px;margin:0 auto}
+    h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+    h1{font-size:28px;text-align:center;margin:8px 0 24px}
+    h2{font-size:19px}
+    h3{font-size:17px}
+    p{margin:0}
+    a{color:var(--accent-2)}
+    small{color:var(--muted);font-size:13px;display:block;margin-top:6px}
+    hr{border:none;height:1px;background:var(--border);margin:20px 0}
+    ::selection{background:var(--accent-soft)}
+    :focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+    .hidden{display:none !important}
+
+    /* ---------- Buttons ---------- */
+    button{font:inherit;font-size:16px;font-weight:650;letter-spacing:.005em;border:none;border-radius:var(--r-md);cursor:pointer;
+      min-height:48px;padding:12px 20px;display:block;margin:10px auto;color:var(--text);background:var(--surface-3);
+      touch-action:manipulation;transition:transform .12s var(--ease),filter .15s,background-color .15s,opacity .15s}
+    button:active:not(:disabled){transform:scale(.97)}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .primary{background:var(--gradient);color:var(--accent-ink);box-shadow:0 6px 18px rgba(96,165,250,.18)}
+    .primary:hover:not(:disabled){filter:brightness(1.06)}
+    .ghost,.settings-btn,.logout-btn{background:var(--surface-3);color:var(--text);box-shadow:none}
+    .ghost:hover:not(:disabled),.settings-btn:hover,.logout-btn:hover{filter:brightness(1.15)}
+    :root[data-theme="light"] .ghost:hover:not(:disabled){filter:brightness(.97)}
+    .danger-btn{background:var(--danger-soft);color:var(--danger)}
+    .link-btn{background:none;min-height:40px;padding:8px 10px;margin:0;color:var(--accent-strong);font-weight:600;box-shadow:none}
+    .danger-text{background:none;color:var(--danger);box-shadow:none}
+    .chip,.chip.ghost{min-height:40px;padding:8px 14px;margin:0;border-radius:999px;font-size:13px;font-weight:600;
+      background:var(--surface-3);color:var(--muted);flex:none;white-space:nowrap}
+    .chip:hover{color:var(--text)}
+    .btn-row{display:flex;gap:10px;margin-top:4px}
+    .btn-row > button{flex:1;margin:0}
+
+    /* ---------- Forms ---------- */
+    .field{margin-bottom:16px;text-align:left}
+    .label{display:block;margin-bottom:7px;font-size:14px;font-weight:600;color:var(--muted);text-align:left;letter-spacing:.005em}
+    .label .optional{font-weight:500;color:var(--faint)}
+    input,select,textarea{width:100%;min-height:50px;padding:12px 14px;font:inherit;font-size:16px;color:var(--text);
+      background:var(--input-bg);border:1px solid var(--border-strong);border-radius:var(--r-md);outline:none;
+      transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+    input::placeholder,textarea::placeholder{color:var(--faint)}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent-strong);box-shadow:0 0 0 4px var(--accent-soft)}
+    select{padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2393a2b6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 16px center}
+    input[type="date"]{cursor:pointer;display:block}
+    input[type="date"]::-webkit-date-and-time-value{text-align:left}
+    input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.7}
+    :root:not([data-theme="light"]) input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1)}
+    input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+    input[type="number"]{-moz-appearance:textfield}
+    input[type="file"]{display:none}
+    .row{display:flex;gap:10px}
+    .row > *{flex:1;min-width:0}
+    #mobileWorkoutWeight,#mobileWorkoutReps,#workoutWeight,#workoutReps{min-height:58px;font-size:22px;font-weight:650;letter-spacing:.01em}
+
+    /* ---------- Feedback ---------- */
+    .result{margin-top:4px;min-height:0;text-align:left}
+    .result:empty{display:none}
+    .result p{margin:0 0 8px;color:var(--danger);font-size:14px}
+    .math{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:var(--r-md);background:var(--accent-soft);
+      color:var(--accent-strong);font-weight:650;font-size:15px;white-space:pre-wrap;border:none}
+    .error-message{color:var(--danger);font-size:14px;margin-top:12px;text-align:center}
+    .success-message{color:var(--accent-strong);font-size:14px;margin-top:12px;text-align:center}
+    .no-data-message{text-align:center;padding:20px 12px;color:var(--muted)}
+    .no-data-message p{margin:0}
+
+    /* ---------- Cards & charts ---------- */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;margin-bottom:18px;box-shadow:var(--shadow)}
+    .card h2,.card h3{text-align:left}
+    canvas{display:block;max-width:100%;background:transparent;border-radius:0;padding:0}
+    body > canvas[style*="position: fixed"],body > canvas[style*="position:fixed"]{background:transparent !important;padding:0 !important;
+      border-radius:0 !important;pointer-events:none !important;z-index:2147483647 !important}
+    .chart-subtitle{color:var(--muted);font-size:13px;font-weight:500;margin:3px 0 0;text-align:left}
+    .weight-projection-badge{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:var(--r-md);
+      background:var(--surface-2);border:1px solid var(--border);color:var(--text);font-size:14px}
     .weight-projection-badge .proj-icon{font-size:22px;line-height:1}
-    .weight-projection-badge .proj-value{font-weight:700;color:#6ee7b7;font-size:16px}
-    .weight-projection-badge .proj-label{color:var(--muted);font-size:12px}
-    .goal-module{
-      --goal-progress:0;
-      position:relative;margin:10px 0 6px;padding:16px;border-radius:14px;overflow:hidden;
-      background:#1a1f27;
-      border:1px solid rgba(255,255,255,.12);
-      transition:border-color .45s ease,box-shadow .45s ease;
-    }
-    #workoutEntryModal .user-actions,
-    #mobileWorkoutEntryModal .user-actions{margin-top:6px}
-    #workoutEntryModal .result,
-    #mobileWorkoutEntryModal .result{min-height:0;margin-top:6px}
-    .goal-module::before{
-      content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
-      background:linear-gradient(145deg,#5c4210,#fbbf24 55%,#f59e0b);
-      opacity:calc(var(--goal-progress) * 0.0065);
-      transition:opacity .45s ease;
-    }
+    .weight-projection-badge .proj-label{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+    .weight-projection-badge .proj-value{font-weight:750;color:var(--accent-strong);font-size:18px;letter-spacing:-.01em}
+
+    /* ---------- Tile grids (workouts, foods, cardio) ---------- */
+    .menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .menu-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;
+      padding:16px 12px 14px;text-align:center;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-lg);
+      cursor:pointer;font-size:15px;font-weight:600;color:var(--text);transition:transform .12s var(--ease),border-color .15s,background-color .15s;
+      -webkit-user-select:none;user-select:none;touch-action:manipulation}
+    .menu-tile:active{transform:scale(.97)}
+    .menu-tile:hover{border-color:var(--border-strong)}
+    .menu-tile.filtered{border-color:var(--accent-2);background:color-mix(in srgb,var(--accent-2) 10%,var(--surface-2));box-shadow:0 0 0 1px var(--accent-2) inset}
+    .menu-icon-wrap{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:16px;background:var(--surface-3);overflow:hidden;flex:none}
+    .menu-emoji{font-size:30px;line-height:1}
+    .menu-image{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
+    .tile-name{width:100%;font-size:15px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+    .tile-meta{font-size:12.5px;font-weight:500;color:var(--muted)}
+    .tile-action{margin:6px 0 0;width:100%;min-height:40px;padding:8px 10px;font-size:14px;border-radius:12px}
+    .tile-corner{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;background:transparent;color:var(--muted);box-shadow:none}
+    .tile-corner:hover{background:var(--surface-3);color:var(--text)}
+    .tile-corner svg{width:20px;height:20px}
+    .food-delete-btn.tile-corner:hover{color:var(--danger);background:var(--danger-soft)}
+    .menu-empty{grid-column:1/-1;text-align:center;padding:28px 12px;color:var(--muted)}
+    .menu-empty .menu-empty-icon{font-size:40px;margin-bottom:10px}
+    .menu-empty strong{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+    .workout-container{margin-top:18px;padding-top:18px;border-top:1px solid var(--border)}
+    .workout-container.hidden{display:none !important}
+    .section-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
+    .section-title h3{font-size:17px;text-align:left}
+    .section-hint{color:var(--muted);font-size:13px;margin:0 0 14px;text-align:left}
+
+    /* ---------- Today's goal (log a set) ---------- */
+    .goal-module{--goal-progress:0;position:relative;margin:4px 0 8px;padding:16px;border-radius:var(--r-lg);overflow:hidden;
+      background:var(--surface-2);border:1px solid var(--border);transition:border-color .45s ease,box-shadow .45s ease}
+    .goal-module::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+      background:linear-gradient(145deg,#5c4210,#fbbf24 55%,#f59e0b);opacity:calc(var(--goal-progress) * 0.0055);transition:opacity .45s ease}
     .goal-module > *{position:relative;z-index:1}
-    .goal-module-title{
-      display:flex;align-items:center;justify-content:space-between;gap:8px;
-      font-size:15px;font-weight:700;margin-bottom:10px;color:#9ca3af;
-      transition:color .45s ease;
-    }
-    .goal-module-title .goal-pct{font-size:13px;font-weight:600;color:#9ca3af;transition:color .45s ease}
+    .goal-module-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;font-weight:700;margin-bottom:10px;color:var(--muted);transition:color .45s ease}
+    .goal-module-title .goal-pct{font-size:14px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;transition:color .45s ease}
+    .goal-module .field{margin-bottom:6px}
     .goal-module .label{transition:color .45s ease}
-    .goal-progress-track{
-      height:10px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:12px;
-    }
-    .goal-progress-bar{
-      height:100%;width:0%;border-radius:6px;
-      background:linear-gradient(90deg,#fbbf24,#f59e0b,#f97316);
-      box-shadow:0 0 10px rgba(251,191,36,.45);
-      transition:width .5s ease;
-    }
-    .goal-progress-meta{
-      display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#9ca3af;
-      transition:color .45s ease;
-    }
-    .goal-module.goal-complete{
-      border-color:rgba(251,191,36,.7);
-      box-shadow:0 0 28px rgba(251,191,36,.38);
-    }
-    .goal-module.goal-complete .goal-module-title,
-    .goal-module.goal-complete .goal-module-title .goal-pct,
-    .goal-module.goal-complete .label,
-    .goal-module.goal-complete .goal-progress-meta{color:#fde68a}
-    .row{display:flex;gap:8px;justify-content:flex-start}
-    #mobileHintensity,#mobileMbintensity{min-height:4.8em;padding:24px 12px;font-size:16px}
-    
-    /* Modal Styles */
-    .modal-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0,0,0,0.8);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      padding: 20px;
-      overflow-y: auto;
-    }
-    
-    .modal-overlay.hidden {
-      display: none !important;
-    }
-    
-    /* always above slides/titles on mobile */
-    .modal-overlay { z-index: 9999 !important; }
-    .modal { position: relative; z-index: 10000; }
-    .modal {
-      background: var(--card);
-      border-radius: var(--radius);
-      padding: 24px;
-      max-width: 400px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-    .modal-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .modal-icon {
-      font-size: 24px;
-    }
-    
-    /* Modal Animated Fire Icon */
-    .animated-fire-modal {
-      display: inline-block;
-      width: 24px;
-      height: 24px;
-    }
-    
-    .fire-svg-modal {
-      width: 100%;
-      height: 100%;
-      filter: drop-shadow(0 0 8px rgba(255, 100, 0, 0.7)) drop-shadow(0 0 12px rgba(255, 150, 0, 0.3));
-    }
-    
-    .modal-title {
-      font-size: 24px;
-      font-weight: bold;
-      margin: 0;
-    }
-    .modal-subtitle {
-      color: var(--muted);
-      font-size: 14px;
-      margin: 4px 0 0 0;
-    }
-    .auth-toggle {
-      text-align: center;
-      margin-top: 16px;
-      color: var(--muted);
-    }
-    .auth-toggle a {
-      color: var(--accent-2);
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .error-message {
-      color: var(--danger);
-      font-size: 14px;
-      margin-top: 8px;
-      text-align: center;
-    }
-    .success-message {
-      color: var(--accent);
-      font-size: 14px;
-      margin-top: 8px;
-      text-align: center;
-    }
-    
-    /* Profile Setup Styles */
-    .profile-setup {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-    .profile-setup h3 {
-      margin-bottom: 16px;
-    }
-    
-         /* Settings and Logout Section */
-     .user-actions {
-       display: flex;
-       flex-direction: column;
-       gap: 8px;
-       margin-top: 16px;
-       align-items: center;
-     }
-     .user-actions button {
-       margin: 0;
-       width: auto;
-       min-width: 120px;
-       background: linear-gradient(135deg,var(--accent),var(--accent-2));
-       color: #081018;
-     }
-     .settings-btn {
-       background: linear-gradient(135deg,var(--accent),var(--accent-2));
-       color: #081018;
-     }
-     .logout-btn {
-       background: linear-gradient(135deg,var(--accent),var(--accent-2));
-       color: #081018;
-     }
-     .danger-btn {
-       background: var(--danger);
-       color: white;
-     }
-     
-     /* Mobile Swipe Navigation */
-         .mobile-container {
-      display: none;
-      overflow: visible;
-      position: relative;
-      width: 100%;
-      height: calc(var(--vh, 1vh) * 100);
-      padding-top: 60px; /* Add space for title */
-      margin: 0 auto;
-      box-sizing: border-box;
-     }
-     
-     .mobile-title {
-       position: fixed;
-       top: 0;
-       left: 0;
-       right: 0;
-       background: var(--bg);
-       padding: 16px;
-       text-align: center;
-       font-size: 18px;
-       font-weight: bold;
-       z-index: 200;
-       border-bottom: 1px solid rgba(255,255,255,0.1);
-       margin: 0 auto;
-       box-sizing: border-box;
-     }
-     
-         .mobile-slide {
-      position: absolute;
-      left: 0;
-      right: 0;
-      width: 100%;
-      height: calc(calc(var(--vh, 1vh) * 100) - 100px);
-      transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
-      padding: 0 20px 20px 20px; /* Reduced bottom padding */
-      box-sizing: border-box;
-      display: none;
-      flex-direction: column;
-      justify-content: flex-start;
-      align-items: center;
-      overflow-y: auto; /* Enable vertical scrolling */
-      overflow-x: hidden; /* Prevent horizontal scrolling */
-      -webkit-overflow-scrolling: touch; /* Enable smooth scrolling on iOS */
-      will-change: transform, opacity; /* Optimize for animations */
-    }
-     
-     .mobile-slide.active {
-       transform: translateX(0);
-       z-index: 10;
-     }
-     
-     .mobile-slide.prev {
-       transform: translateX(-100%);
-       z-index: 5;
-     }
-     
-     .mobile-slide.next {
-       transform: translateX(100%);
-       z-index: 5;
-     }
-     
-         .mobile-slide-content {
-      background: var(--card);
-      border-radius: var(--radius);
-      padding: 24px 24px 24px 24px;
-      margin: 0px auto 8px auto;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-      flex: none; /* Don't expand to fill space */
-      max-width: 100%;
-      width: 100%;
-      box-sizing: border-box;
-      overflow: visible;
-    }
+    .goal-module input{min-height:46px}
+    .goal-progress-track{height:10px;background:rgba(127,127,127,.18);border-radius:999px;overflow:hidden;margin-top:12px}
+    .goal-progress-bar{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f59e0b,#f97316);
+      box-shadow:0 0 10px rgba(251,191,36,.45);transition:width .5s var(--ease)}
+    .goal-progress-meta{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;transition:color .45s ease}
+    .goal-module.goal-complete{border-color:rgba(251,191,36,.7);box-shadow:0 0 28px rgba(251,191,36,.3)}
+    .goal-module.goal-complete .goal-module-title,.goal-module.goal-complete .goal-module-title .goal-pct,
+    .goal-module.goal-complete .label,.goal-module.goal-complete .goal-progress-meta{color:#fde68a}
+    #workoutEntryModal .result,#mobileWorkoutEntryModal .result{margin-top:6px}
 
-    .mobile-slide-content-streak {
-      
-      border-radius: var(--radius);
-      padding: 10px 24px 0px 24px;
-      margin: 16px auto;
-      margin-bottom: 0px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-      flex: none; /* Don't expand to fill space */
-      max-height: 70vh; /* Limit height to 70% of viewport */
-      max-width: 100%;
-      width: 100%;
-      box-sizing: border-box;
-      overflow: visible;
-    }
-     
-     .mobile-slide-content h2 {
-       
-       margin-bottom: 16px;
-       text-align: center;
-       font-size: 20px;
-     }
-     
-     .mobile-slide-content canvas {
-       margin-bottom: 16px;
-      
-       max-height: 200px;
-     }
-     
-     .mobile-slide-content .user-actions {
-       margin-top: 0;
-     }
-     
-     .mobile-slide-content .user-actions button {
-       margin-bottom: 8px;
-       width: 100%;
-     }
-     
-     .mobile-slide-content .user-actions button:last-child {
-       margin-bottom: 0;
-     }
-     
-         /* Combined Navigation Container */
-    .mobile-navigation {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--bg);
-      border-top: 1px solid rgba(255,255,255,0.1);
-      padding: 12px 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      z-index: 100;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    
-    .mobile-indicators {
-      display: flex;
-      gap: 8px;
-    }
-     
-     .mobile-indicator {
-       width: 8px;
-       height: 8px;
-       border-radius: 50%;
-       background: var(--muted);
-       transition: background 0.3s ease, transform 0.2s ease;
-       cursor: pointer;
-     }
-     
-     .mobile-indicator:hover {
-       transform: scale(1.2);
-     }
-     
-     .mobile-indicator.active {
-       background: var(--accent);
-     }
-     
-     /* Swipe Hint */
-     .swipe-hint {
-       background: rgba(0, 0, 0, 0.7);
-       color: var(--text);
-       padding: 8px 16px;
-       border-radius: 20px;
-       font-size: 12px;
-       opacity: 0.8;
-             pointer-events: none;
-       animation: fadeInOut 3s ease-in-out infinite;
-     }
-     
-     @keyframes fadeInOut {
-       0%, 100% { opacity: 0.3; }
-       50% { opacity: 0.8; }
-     }
-     
-     /* Desktop styles */
-     .desktop-container {
-       display: block;
-     }
-     
-     /* Streak Module Styles */
-         .streak-module {
-      background: linear-gradient(135deg, #1e293b, #334155);
-      border-radius: 20px;
-      margin: 5px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      overflow: visible;
-    }
-     
-         .streak-header {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 12px;
-    }
-     
-         .streak-icon {
-      font-size: 40px;
-      filter: drop-shadow(0 0 12px rgba(255, 165, 0, 0.6));
-    }
-    
-    /* Animated Fire Icon */
-    .animated-fire {
-      display: inline-block;
-      width: 40px;
-      height: 40px;
-    }
-    
-    .fire-svg {
-      width: 100%;
-      height: 100%;
-      filter: drop-shadow(0 0 8px rgba(255, 100, 0, 0.6)) drop-shadow(0 0 16px rgba(255, 150, 0, 0.3)) drop-shadow(0 0 24px rgba(255, 200, 0, 0.2));
-    }
-    
-    .fire-flame-1 {
-      animation: fireFlicker1 1.2s ease-in-out infinite alternate;
-      transform-origin: bottom center;
-    }
-    
-    .fire-flame-2 {
-      animation: fireFlicker2 0.8s ease-in-out infinite alternate;
-      transform-origin: bottom center;
-    }
-    
-    .fire-flame-3 {
-      animation: fireFlicker3 1.0s ease-in-out infinite alternate;
-      transform-origin: bottom center;
-    }
-    
-    @keyframes fireFlicker1 {
-      0% { transform: scale(1) rotate(-1deg) translateY(0px); }
-      50% { transform: scale(1.05) rotate(1deg) translateY(-1px); }
-      100% { transform: scale(0.98) rotate(-0.5deg) translateY(0px); }
-    }
-    
-    @keyframes fireFlicker2 {
-      0% { transform: scale(1) rotate(1deg) translateY(0px); }
-      50% { transform: scale(1.03) rotate(-1deg) translateY(-1px); }
-      100% { transform: scale(1.01) rotate(0.5deg) translateY(0px); }
-    }
-    
-    @keyframes fireFlicker3 {
-      0% { transform: scale(1) rotate(0deg) translateY(0px); }
-      50% { transform: scale(1.02) rotate(0.5deg) translateY(-1px); }
-      100% { transform: scale(0.99) rotate(-0.3deg) translateY(0px); }
-    }
-     
-     .streak-info {
-       flex: 1;
-     }
-     
-     .streak-count {
-       font-size: 32px;
-       font-weight: bold;
-       color: #fbbf24;
-       text-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
-       line-height: 1;
-     }
-     
-     .streak-label {
-       font-size: 14px;
-       color: var(--muted);
-       margin-top: 4px;
-     }
-     
-         .streak-progress {
-      height: 8px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 4px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-     
-     .streak-bar {
-       height: 100%;
-       background: linear-gradient(90deg, #fbbf24, #f59e0b);
-       border-radius: 4px;
-       transition: width 0.5s ease;
-       width: 0%;
-     }
-     
-     .streak-stats {
-       display: flex;
-       justify-content: space-around;
-       gap: 16px;
-     }
-     
-     .streak-stat {
-       text-align: center;
-       flex: 1;
-     }
-     
-     .stat-value {
-       display: block;
-       font-size: 20px;
-       font-weight: bold;
-       color: var(--accent);
-       line-height: 1;
-     }
-     
-     .stat-label {
-       font-size: 12px;
-       color: var(--muted);
-       margin-top: 4px;
-     }
-     
-     /* Desktop Streak Styles */
-     .streak-card {
-       background: linear-gradient(135deg, #1e293b, #334155);
-       border: 1px solid rgba(255, 255, 255, 0.1);
-       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-     }
-     
-     .streak-container {
-       padding: 8px;
-     }
-     
-     .streak-main {
-       display: flex;
-       align-items: center;
-       gap: 24px;
-       margin-bottom: 24px;
-     }
-     
-         .streak-icon-large {
-      font-size: 56px;
-      filter: drop-shadow(0 0 18px rgba(255, 165, 0, 0.8));
-    }
-    
-    /* Large Animated Fire Icon */
-    .animated-fire-large {
-      display: inline-block;
-      width: 56px;
-      height: 56px;
-    }
-    
-    .fire-svg-large {
-      width: 100%;
-      height: 100%;
-      filter: drop-shadow(0 0 16px rgba(255, 100, 0, 0.9)) drop-shadow(0 0 24px rgba(255, 150, 0, 0.5));
-    }
-     
-     .streak-details {
-       flex: 1;
-     }
-     
-     .streak-count-large {
-       font-size: 48px;
-       font-weight: bold;
-       color: #fbbf24;
-       text-shadow: 0 0 15px rgba(251, 191, 36, 0.6);
-       line-height: 1;
-     }
-     
-     .streak-label-large {
-       font-size: 18px;
-       color: var(--text);
-       margin-top: 8px;
-       font-weight: 600;
-     }
-     
-     .streak-subtitle {
-       font-size: 14px;
-       color: var(--muted);
-       margin-top: 4px;
-     }
-     
-     .streak-progress-large {
-       height: 12px;
-       background: rgba(255, 255, 255, 0.1);
-       border-radius: 6px;
-       margin-bottom: 24px;
-       overflow: hidden;
-     }
-     
-     .streak-bar-large {
-       height: 100%;
-       background: linear-gradient(90deg, #fbbf24, #f59e0b);
-       border-radius: 6px;
-       transition: width 0.5s ease;
-       width: 0%;
-     }
-     
-     .streak-stats-large {
-       display: grid;
-       grid-template-columns: repeat(3, 1fr);
-       gap: 24px;
-     }
-     
-     .streak-stat-large {
-       text-align: center;
-     }
-     
-     .stat-value-large {
-       display: block;
-       font-size: 28px;
-       font-weight: bold;
-       color: var(--accent);
-       line-height: 1;
-     }
-     
-     .stat-label-large {
-       font-size: 14px;
-       color: var(--muted);
-       margin-top: 8px;
-     }
-     
-     /* Mobile styles */
-     @media (max-width: 768px) {
-       .desktop-container {
-         display: none;
-       }
-       
-       .mobile-container {
-         display: block;
-       }
-       
-       body {
-         padding: 0;
-         margin: 0;
-         overflow: hidden;
-         touch-action: pan-y; /* Allow vertical scrolling but optimize for horizontal swipes */
-       }
-       
-       .wrap {
-         max-width: none;
-         margin: 0;
-         padding: 0;
-       }
-       
-       h1 {
-         display: none; /* Hide desktop title on mobile */
-       }
-       
-             .mobile-slide.active {
-        overflow-y: auto;
-        overflow-x: hidden;
-        -webkit-overflow-scrolling: touch;
-        touch-action: pan-y; /* Allow vertical scrolling within slides */
-      }
-       
-       .modal-overlay {
-         overflow-y: auto;
-         -webkit-overflow-scrolling: touch;
-       }
-       
-       .streak-module {
-         margin: 0;
-         padding: 15px 8px 15px 8px;
-       }
-       
-       .streak-count {
-         font-size: 28px;
-       }
-       
-             .streak-icon {
-        font-size: 10px;
-        filter: drop-shadow(0 0 8px rgba(255, 100, 0, 0.6)) drop-shadow(0 0 16px rgba(255, 150, 0, 0.3)) drop-shadow(0 0 24px rgba(255, 200, 0, 0.2));
-        margin-top: 12px;
-        margin-left: 5px;
-        margin-right: 5px;
-      }
-      
-      .animated-fire {
-        width: 60px;
-        height: 60px;
-      }
-       
-       /* Improve touch responsiveness */
-       .mobile-slide-content {
-         touch-action: pan-y;
-         -webkit-user-select: none;
-         user-select: none;
-         margin-top: 0px;
-       }
+    /* ---------- Streak ---------- */
+    .streak-module,.streak-card{position:relative;overflow:hidden;border-radius:var(--r-lg);border:1px solid rgba(251,191,36,.18);
+      background:radial-gradient(120% 140% at 0% 0%,rgba(251,146,60,.22) 0%,rgba(251,146,60,0) 55%),linear-gradient(160deg,var(--surface-2),var(--surface));
+      box-shadow:var(--shadow)}
+    .streak-module{padding:18px 18px 16px}
+    .streak-header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+    .streak-icon{line-height:0;flex:none;filter:drop-shadow(0 0 12px rgba(255,140,0,.45))}
+    .animated-fire{display:inline-block;width:52px;height:52px}
+    .fire-svg{width:100%;height:100%;filter:drop-shadow(0 0 8px rgba(255,100,0,.6)) drop-shadow(0 0 16px rgba(255,150,0,.3))}
+    .fire-flame-1{animation:fireFlicker1 1.2s ease-in-out infinite alternate;transform-origin:bottom center}
+    .fire-flame-2{animation:fireFlicker2 .8s ease-in-out infinite alternate;transform-origin:bottom center}
+    .fire-flame-3{animation:fireFlicker3 1s ease-in-out infinite alternate;transform-origin:bottom center}
+    @keyframes fireFlicker1{0%{transform:scale(1) rotate(-1deg)}50%{transform:scale(1.05) rotate(1deg) translateY(-1px)}100%{transform:scale(.98) rotate(-.5deg)}}
+    @keyframes fireFlicker2{0%{transform:scale(1) rotate(1deg)}50%{transform:scale(1.03) rotate(-1deg) translateY(-1px)}100%{transform:scale(1.01) rotate(.5deg)}}
+    @keyframes fireFlicker3{0%{transform:scale(1)}50%{transform:scale(1.02) rotate(.5deg) translateY(-1px)}100%{transform:scale(.99) rotate(-.3deg)}}
+    .animated-fire-modal{display:inline-block;width:26px;height:26px}
+    .fire-svg-modal{width:100%;height:100%;filter:drop-shadow(0 0 6px rgba(255,100,0,.6))}
+    .animated-fire-large{display:inline-block;width:60px;height:60px}
+    .fire-svg-large{width:100%;height:100%;filter:drop-shadow(0 0 14px rgba(255,100,0,.8)) drop-shadow(0 0 22px rgba(255,150,0,.4))}
+    .streak-info{flex:1;min-width:0}
+    .streak-count{font-size:40px;font-weight:800;line-height:1;color:var(--gold);letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(251,191,36,.35)}
+    .streak-label{font-size:14px;font-weight:600;color:var(--muted);margin-top:4px}
+    .streak-progress{height:8px;background:rgba(127,127,127,.2);border-radius:999px;margin-bottom:14px;overflow:hidden}
+    .streak-bar{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f97316);transition:width .5s var(--ease)}
+    .streak-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .streak-stat{text-align:center;padding:10px 4px;border-radius:var(--r-md);background:rgba(127,127,127,.08)}
+    .stat-value{display:block;font-size:20px;font-weight:750;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
+    .stat-label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:3px}
+    #mobileGoalStreakStat,#desktopGoalStreakStat{cursor:pointer}
+    #mobileGoalStreakStat .stat-value,#desktopGoalStreakStat .stat-value-large{color:var(--gold)}
+    .streak-container{padding:6px}
+    .streak-main{display:flex;align-items:center;gap:22px;margin-bottom:22px}
+    .streak-icon-large{line-height:0}
+    .streak-details{flex:1}
+    .streak-count-large{font-size:52px;font-weight:800;color:var(--gold);line-height:1;letter-spacing:-.02em;text-shadow:0 0 18px rgba(251,191,36,.4)}
+    .streak-label-large{font-size:18px;color:var(--text);margin-top:6px;font-weight:650}
+    .streak-subtitle{font-size:14px;color:var(--muted);margin-top:4px}
+    .streak-progress-large{height:12px;background:rgba(127,127,127,.2);border-radius:999px;margin-bottom:22px;overflow:hidden}
+    .streak-bar-large{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f97316);transition:width .5s var(--ease)}
+    .streak-stats-large{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}
+    .streak-stat-large{text-align:center;padding:14px 8px;border-radius:var(--r-md);background:rgba(127,127,127,.08)}
+    .stat-value-large{display:block;font-size:28px;font-weight:800;color:var(--text);line-height:1}
+    .stat-label-large{font-size:13px;font-weight:600;color:var(--muted);margin-top:6px}
 
-       .mobile-slide-content-streak {
-         touch-action: pan-y;
-         -webkit-user-select: none;
-         user-select: none;
-       }
-       
-       /* Prevent text selection during swipes */
-       .mobile-container {
-         -webkit-user-select: none;
-         user-select: none;
-       }
-       
-       /* Additional centering fixes for edge cases */
-       .mobile-slide {
-         left: 0 !important;
-         right: 0 !important;
-         margin-left: 0 !important;
-         margin-right: 0 !important;
-       }
-       
-       .mobile-slide-content {
-         margin-left: auto !important;
-         margin-right: auto !important;
-         max-width: 100% !important;
-         margin-top: 0px;
-         padding: 24px 8px !important; /* Minimal side padding - content nearly full width */
-       }
+    /* ---------- Dialogs (bottom sheets on phones) ---------- */
+    .modal-overlay{position:fixed;inset:0;z-index:9999 !important;display:flex;align-items:center;justify-content:center;padding:24px;
+      background:var(--scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow-y:auto;animation:fadeIn .18s ease}
+    .modal-overlay.hidden{display:none !important}
+    .modal{position:relative;z-index:10000;width:100%;max-width:440px;max-height:min(90vh,900px);overflow-y:auto;overscroll-behavior:contain;
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:24px;box-shadow:var(--shadow-lg);
+      animation:popIn .24s var(--ease)}
+    .modal-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;text-align:left}
+    .modal-icon{flex:none;width:48px;height:48px;border-radius:15px;background:var(--surface-3);display:flex;align-items:center;justify-content:center;
+      font-size:26px;line-height:1;overflow:hidden}
+    .modal-icon .menu-image{width:100% !important;height:100% !important;object-fit:cover}
+    .modal-title{font-size:21px;font-weight:750;margin:0;letter-spacing:-.015em;text-align:left}
+    .modal-subtitle{color:var(--muted);font-size:14px;margin:3px 0 0;text-align:left}
+    .user-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px;align-items:stretch}
+    .user-actions button{width:100%;margin:0}
+    .modal > .primary,.modal form > .primary,#signupForm > .primary{width:100%;margin:18px 0 0}
+    .profile-setup{text-align:left;margin-bottom:20px}
+    .profile-setup h3{font-size:22px;margin-bottom:6px}
+    .profile-setup p{color:var(--muted)}
+    .auth-toggle{text-align:center;margin-top:18px;color:var(--muted);font-size:15px}
+    .auth-toggle a{color:var(--accent-strong);font-weight:650;text-decoration:none;cursor:pointer;padding:6px 2px}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+    @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 
-       .mobile-slide-content-streak {
-         margin-left: auto !important;
-         margin-right: auto !important;
-         max-width: 100% !important;
-         padding: 10px 8px 0 8px !important; /* Minimal side padding */
-       }
-       
-       .mobile-slide {
-         padding: 0 8px 20px 8px !important; /* Minimal side padding */
-       }
-       
-       .mobile-title {
-         padding: 16px 8px !important;
-       }
-       
-       .mobile-navigation {
-         padding: 12px 8px !important;
-       }
-       
-       .streak-module {
-         padding: 15px 8px !important;
-       }
-       
-       /* Ensure proper centering on very wide screens */
-       @media (min-width: 768px) and (max-width: 1024px) {
-         .mobile-container {
-           max-width: 100vw;
-           margin: 0 auto;
-         }
-       }
-       
-       /* Handle landscape orientation centering */
-       @media (orientation: landscape) {
-         .mobile-slide {
-           left: 0 !important;
-           right: 0 !important;
-         }
-       }
-       
-       /* Consistent spacing for all screen sizes */
-       .streak-module {
-         margin: 0 !important;
-       }
-       
-       /* Additional responsive improvements for very small screens */
-       @media (max-width: 360px) {
-         .streak-module {
-           padding: 12px 6px !important;
-           margin: 0 !important;
-         }
-         
-         .mobile-slide {
-           padding: 0 6px 16px 6px !important;
-         }
-         
-         .mobile-slide-content {
-           padding: 24px 6px !important;
-         }
-         
-         .mobile-slide-content-streak {
-           padding: 10px 6px 0 6px !important;
-         }
-         
-         .mobile-title, .mobile-navigation {
-           padding-left: 6px !important;
-           padding-right: 6px !important;
-         }
-       }
-     }
+    /* Sign-in and first-run profile: full screen, not a sheet */
+    #authModal,#profileModal{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;align-items:center}
+    #authModal .modal,#profileModal .modal{background:transparent;border:none;box-shadow:none;max-width:420px;padding:24px 22px calc(24px + var(--safe-bottom))}
+    .auth-brand{display:flex;flex-direction:column;align-items:center;gap:12px;margin:0 0 30px;text-align:center}
+    .auth-logo{width:68px;height:68px;border-radius:21px;background:var(--gradient);display:flex;align-items:center;justify-content:center;
+      box-shadow:0 12px 30px rgba(96,165,250,.28)}
+    .auth-logo svg{width:38px;height:38px}
+    .auth-brand-name{font-size:24px;font-weight:800;letter-spacing:-.02em}
+    .auth-brand-tag{color:var(--muted);font-size:15px;margin-top:-6px}
+    #authModal .modal-header,#profileModal .modal-header{margin-bottom:18px}
+    #authModal .modal-icon{display:none}
+    #authModal .modal-title{font-size:22px}
+
+    /* ---------- Picture picker (upload or link) ---------- */
+    .image-picker{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+    .image-picker-preview{flex:none;width:64px;height:64px;border-radius:18px;background:var(--surface-3);display:flex;align-items:center;justify-content:center;
+      font-size:32px;overflow:hidden;border:1px solid var(--border)}
+    .image-picker-preview img{width:100%;height:100%;object-fit:cover;display:block}
+    .image-picker-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+    .upload-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:var(--r-md);background:var(--surface-3);
+      color:var(--text);font-weight:650;font-size:15px;cursor:pointer;transition:transform .12s var(--ease)}
+    .upload-btn:active{transform:scale(.97)}
+    .upload-btn svg{width:18px;height:18px;flex:none}
+    .image-picker-note{flex-basis:100%;font-size:13px;color:var(--muted)}
+    .image-picker-note:empty{display:none}
+    .image-picker-note.error{color:var(--danger)}
+    .image-picker .link-btn{color:var(--danger);min-height:44px}
+
+    /* ---------- Desktop layout ---------- */
+    .desktop-container{display:block}
+    .mobile-container{display:none}
+    .desktop-container .card > h2{margin-bottom:14px}
+    .desktop-container .card > canvas,.desktop-container .card canvas{margin:8px 0 6px}
+    .desktop-container .card > button,.desktop-container .card div > button{display:inline-block;margin:10px 8px 0 0}
+    .desktop-container .menu-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+    .desktop-container .menu-tile .tile-action{display:block;margin:6px 0 0}
+    .swipe-hint{display:none !important}
+
+    /* ---------- Phone layout ---------- */
+    @media (max-width:768px){
+      html,body{height:100%;overscroll-behavior:none}
+      body{padding:0;overflow:hidden;touch-action:pan-y}
+      .wrap{max-width:none;margin:0;padding:0}
+      h1{display:none}
+      .desktop-container{display:none}
+      .mobile-container{display:block;position:relative;width:100%;height:calc(var(--vh,1vh) * 100);margin:0;padding:0;overflow:hidden;
+        -webkit-user-select:none;user-select:none}
+      .mobile-title{position:fixed;top:0;left:0;right:0;z-index:200;height:calc(var(--header-h) + var(--safe-top));padding:var(--safe-top) 16px 0;
+        display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--text);
+        background:var(--bg);background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);
+        backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--border)}
+      .mobile-slide{position:absolute;left:0;right:0;top:calc(var(--header-h) + var(--safe-top));bottom:calc(var(--tabbar-h) + var(--safe-bottom));
+        width:100%;height:auto;padding:14px 16px 28px;display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:14px;
+        overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+        transition:transform .32s var(--ease),opacity .32s ease;will-change:transform}
+      .mobile-slide.active{transform:translateX(0);z-index:10}
+      .mobile-slide.prev{transform:translateX(-100%);z-index:5}
+      .mobile-slide.next{transform:translateX(100%);z-index:5}
+      .mobile-slide-content,.mobile-slide-content-streak{display:flex;flex-direction:column;gap:14px;width:100%;max-width:640px;
+        margin:0 auto;padding:0;background:none;border:none;box-shadow:none;flex:none}
+      .m-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 16px 16px;box-shadow:var(--shadow)}
+      .m-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+      .m-card-head h2{font-size:19px;text-align:left}
+      .m-card canvas{max-height:220px;margin:2px 0 4px}
+      .m-card-actions{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+      .m-card-actions button{width:100%;margin:0}
+      .mobile-navigation{position:fixed;left:0;right:0;bottom:0;z-index:100;padding:6px 8px calc(6px + var(--safe-bottom));
+        background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);
+        backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--border)}
+      .mobile-indicators{display:flex;justify-content:space-around;max-width:520px;margin:0 auto}
+      .mobile-indicator{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;
+        border-radius:14px;color:var(--faint);font-size:11px;font-weight:650;letter-spacing:.01em;cursor:pointer;transition:color .2s}
+      .mobile-indicator svg{width:25px;height:25px}
+      .mobile-indicator.active{color:var(--accent-strong)}
+      .mobile-indicator:active{background:var(--surface-2)}
+      /* dialogs become bottom sheets */
+      .modal-overlay{align-items:flex-end;padding:0;-webkit-overflow-scrolling:touch}
+      .modal{max-width:none;border-radius:26px 26px 0 0;border-bottom:none;padding:8px 20px calc(20px + var(--safe-bottom));
+        max-height:calc(var(--vh,1vh) * 94);animation:sheetUp .3s var(--ease)}
+      .modal::before{content:'';display:block;width:38px;height:5px;border-radius:3px;background:var(--border-strong);margin:0 auto 16px}
+      #authModal,#profileModal{align-items:center}
+      #authModal .modal,#profileModal .modal{border-radius:0;animation:fadeIn .2s ease;max-height:none}
+      #authModal .modal::before,#profileModal .modal::before{display:none}
+      .profile-head{display:flex;align-items:center;gap:14px}
+      .profile-avatar{flex:none;width:56px;height:56px;border-radius:50%;background:var(--gradient);color:var(--accent-ink);display:flex;
+        align-items:center;justify-content:center;font-size:24px;font-weight:800;text-transform:uppercase}
+      .profile-email{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+      .profile-meta{color:var(--muted);font-size:14px;margin-top:2px}
+      .list-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
+      .list-group button{width:100%;margin:0;border-radius:0;background:none;display:flex;align-items:center;justify-content:space-between;
+        gap:12px;min-height:54px;padding:14px 16px;text-align:left;font-weight:600;color:var(--text);box-shadow:none}
+      .list-group button + button{border-top:1px solid var(--border)}
+      .list-group button:active:not(:disabled){transform:none;background:var(--surface-2)}
+      .list-group button .chev{color:var(--faint);font-size:20px;line-height:1}
+      .list-group button.danger-btn{color:var(--danger)}
+      .list-caption{color:var(--faint);font-size:13px;padding:0 6px;margin-top:-4px}
+    }
+    @media (max-width:360px){
+      .mobile-slide{padding-left:12px;padding-right:12px}
+      .menu-grid{gap:10px}
+      .menu-tile{padding:14px 8px 12px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+    }
   </style>
 </head>
 <body>
-     <div class="wrap">
-     <h1>WorkSmart - Calorie Tracker</h1>
-
-     <!-- Mobile Container -->
-     <div class="mobile-container">
-       <!-- Mobile Title -->
-       <div class="mobile-title">Smart Calorie Tracker</div>
-       
-      
-       <div class="mobile-slide active" id="mobile-slide-1">
-
-      <!-- Streak Module -->
-       <div class="mobile-slide-content-streak">
-         <div class="streak-module">
-         <div class="streak-header">
-           <div class="streak-icon">
-            <div class="animated-fire">
-              <svg class="fire-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <g class="fire-flame-1">
-                  <path d="M12 2C8 6 6 10 6 14C6 17.3 8.7 20 12 20C15.3 20 18 17.3 18 14C18 10 16 6 12 2Z" fill="url(#fireGradient1)"/>
-                </g>
-                <g class="fire-flame-2">
-                  <path d="M12 4C9 7 7.5 10 7.5 13C7.5 15.5 9.5 17.5 12 17.5C14.5 17.5 16.5 15.5 16.5 13C16.5 10 15 7 12 4Z" fill="url(#fireGradient2)"/>
-                </g>
-                <g class="fire-flame-3">
-                  <path d="M12 6C10 8.5 9 11 9 13C9 14.7 10.3 16 12 16C13.7 16 15 14.7 15 13C15 11 14 8.5 12 6Z" fill="url(#fireGradient3)"/>
-                </g>
-                <defs>
+  <!-- Shared fire gradients (used by the phone, desktop and dialog streak icons) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
                   <linearGradient id="fireGradient1" x1="0%" y1="0%" x2="0%" y2="100%">
                     <stop offset="0%" style="stop-color:#ff6b35;stop-opacity:1" />
                     <stop offset="50%" style="stop-color:#f7931e;stop-opacity:1" />
@@ -858,140 +408,186 @@
                     <stop offset="0%" style="stop-color:#ffd23f;stop-opacity:1" />
                     <stop offset="100%" style="stop-color:#fff;stop-opacity:1" />
                   </linearGradient>
-                </defs>
-              </svg>
-            </div>
-          </div>
-           <div class="streak-info">
-             <div class="streak-count" id="mobileStreakCount">0</div>
-             <div class="streak-label">Day Streak</div>
-           </div>
-         </div>
-         <div class="streak-progress">
-           <div class="streak-bar" id="mobileStreakBar"></div>
-         </div>
-        <div class="streak-stats">
-          <div class="streak-stat">
-            <span class="stat-value" id="mobileBestStreak">0</span>
-            <span class="stat-label">Best</span>
-          </div>
-          <div class="streak-stat">
-            <span class="stat-value" id="mobileAverageStreak">0</span>
-            <span class="stat-label">Avg Streak</span>
-          </div>
-          <div class="streak-stat" id="mobileGoalStreakStat" style="cursor: pointer;">
-            <span class="stat-value" id="mobileGoalStreak">5</span>
-            <span class="stat-label">Goal</span>
-          </div>
-        </div>
-         </div>
-       </div>
-       
-       <!-- Slide 1: Total Calories Burned -->
-       
+                </defs></svg>
+     <div class="wrap">
+     <h1>Smart Calorie Tracker</h1>
+
+     <!-- Mobile Container -->
+     <div class="mobile-container">
+       <div class="mobile-title" id="mobileTitle">Activity</div>
+
+       <!-- Tab 1: Activity -->
+       <div class="mobile-slide active" id="mobile-slide-1">
          <div class="mobile-slide-content">
+           <div class="mobile-slide-content-streak">
+             <div class="streak-module">
+               <div class="streak-header">
+                 <div class="streak-icon">
+                   <div class="animated-fire">
+                     <svg class="fire-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <g class="fire-flame-1">
+                  <path d="M12 2C8 6 6 10 6 14C6 17.3 8.7 20 12 20C15.3 20 18 17.3 18 14C18 10 16 6 12 2Z" fill="url(#fireGradient1)"/>
+                </g>
+                <g class="fire-flame-2">
+                  <path d="M12 4C9 7 7.5 10 7.5 13C7.5 15.5 9.5 17.5 12 17.5C14.5 17.5 16.5 15.5 16.5 13C16.5 10 15 7 12 4Z" fill="url(#fireGradient2)"/>
+                </g>
+                <g class="fire-flame-3">
+                  <path d="M12 6C10 8.5 9 11 9 13C9 14.7 10.3 16 12 16C13.7 16 15 14.7 15 13C15 11 14 8.5 12 6Z" fill="url(#fireGradient3)"/>
+                </g>
+              </svg>
+                   </div>
+                 </div>
+                 <div class="streak-info">
+                   <div class="streak-count" id="mobileStreakCount">0</div>
+                   <div class="streak-label">Day Streak</div>
+                 </div>
+               </div>
+               <div class="streak-progress">
+                 <div class="streak-bar" id="mobileStreakBar"></div>
+               </div>
+               <div class="streak-stats">
+                 <div class="streak-stat">
+                   <span class="stat-value" id="mobileBestStreak">0</span>
+                   <span class="stat-label">Best</span>
+                 </div>
+                 <div class="streak-stat">
+                   <span class="stat-value" id="mobileAverageStreak">0</span>
+                   <span class="stat-label">Average</span>
+                 </div>
+                 <div class="streak-stat" id="mobileGoalStreakStat" role="button" tabindex="0" aria-label="Set streak goal">
+                   <span class="stat-value" id="mobileGoalStreak">5</span>
+                   <span class="stat-label">Goal</span>
+                 </div>
+               </div>
+             </div>
+           </div>
 
-           <h2>Calories Burnt</h2>
-           <canvas id="mobileWorkoutChart" height="200"></canvas>
-           <button class="ghost hidden" id="mobileToggleWorkoutFat">Show Fat Loss</button>
-           <button class="primary" id="mobileShowWorkouts" style="padding: 12px 18px; font-size: 15px;">Show Workouts</button>
+           <section class="m-card">
+             <div class="m-card-head">
+               <div><h2>Calories Burnt</h2></div>
+               <button class="chip ghost hidden" id="mobileToggleWorkoutFat">Show Fat Loss</button>
+             </div>
+             <canvas id="mobileWorkoutChart" height="200"></canvas>
+             <div class="m-card-actions">
+               <button class="primary" id="mobileShowWorkouts">Log cardio</button>
+             </div>
+           </section>
 
-           <br><br>
-           <hr style="border: none; height: 1px; background: rgba(255,255,255,0.1); margin: 20px 0;">
-           <br>
-           
-           <h2 style="cursor: pointer;" id="mobileWeightLiftedTitle" title="Double-click to set custom title">Weight Lifted</h2>
-           <p class="chart-subtitle" id="mobileWeightLiftedSubtitle">(All Workouts)</p>
-           <canvas id="mobileWeightLiftedChart" height="200"></canvas>
-           <button class="ghost hidden" id="mobileToggleWeightLiftedReps">Show Reps Instead</button>
-           <div style="text-align: center; margin: 10px 0;">
-             <button class="primary hidden" id="mobileShowWeightLiftedWorkouts" style="padding: 12px 18px; font-size: 15px;">Hide Workouts</button>
-           </div>
-           <br>
-           <div id="mobileWorkoutContainer" class="workout-container">
-             <h3 style="text-align: center; color: white; font-size: 24px; margin: 0 0 16px 0; font-weight: 600;">My Workouts</h3>
-             <div id="mobileWorkoutMenu" class="menu-grid">
-               <!-- Workout buttons will be dynamically added here -->
+           <section class="m-card">
+             <div class="m-card-head">
+               <div>
+                 <h2 id="mobileWeightLiftedTitle" title="Double-tap to rename">Weight Lifted</h2>
+                 <p class="chart-subtitle" id="mobileWeightLiftedSubtitle">All workouts</p>
+               </div>
+               <button class="chip ghost hidden" id="mobileToggleWeightLiftedReps">Show Reps Instead</button>
              </div>
-             <div id="mobileNoWorkoutsMessage" class="no-data-message" style="text-align: center;">
-               <p>You have no weight workouts yet.</p>
+             <canvas id="mobileWeightLiftedChart" height="200"></canvas>
+             <div class="m-card-actions">
+               <button class="ghost hidden" id="mobileShowWeightLiftedWorkouts">Show Workouts</button>
              </div>
-             <br>
-             <div style="text-align: center; margin: 10px 0;">
-               <button class="primary" id="mobileAddWorkoutsBtnAlways" style="padding: 12px 18px; font-size: 15px;">Add Workouts</button>
-               <button class="primary" id="mobileHideWorkoutsBtnAlways" style="margin-top: 12px; padding: 14px 20px; font-size: 16px;">Close</button>
+             <div id="mobileWorkoutContainer" class="workout-container">
+               <div class="section-title">
+                 <h3>My Workouts</h3>
+                 <button class="link-btn" id="mobileHideWorkoutsBtnAlways">Hide</button>
+               </div>
+               <p class="section-hint">Tap a workout to show it on the chart.</p>
+               <div id="mobileWorkoutMenu" class="menu-grid">
+                 <!-- Workout cards are added here -->
+               </div>
+               <div id="mobileNoWorkoutsMessage" class="no-data-message">
+                 <p>You have no weight workouts yet.</p>
+               </div>
+               <div class="m-card-actions">
+                 <button class="ghost" id="mobileAddWorkoutsBtnAlways">+ Add workout</button>
+               </div>
              </div>
-           </div>
-           
-           <br><br>
-           <hr style="border: none; height: 1px; background: rgba(255,255,255,0.1); margin: 20px 0;">
-           <br>
-           
-           <h2>Weight Trajectory</h2>
-           <div class="weight-projection-badge" id="mobileWeightProjectionBadge">
-             <span class="proj-icon">📉</span>
-             <div>
-               <div class="proj-label">Projected in 3 days</div>
-               <div class="proj-value" id="mobileWeightProjectionValue">—</div>
+           </section>
+
+           <section class="m-card">
+             <div class="m-card-head">
+               <div><h2>Weight Trajectory</h2></div>
+               <button class="chip ghost hidden" id="mobileToggleWeightFat">Show Fat Loss</button>
              </div>
-           </div>
-           <canvas id="mobileWeightChart" height="200"></canvas>
-           <button class="ghost hidden" id="mobileToggleWeightFat">Show Fat Loss</button>
-           <button class="primary" id="mobileAddWeightBtn" style="padding: 12px 18px; font-size: 15px;">Edit Weight</button>
-           
+             <div class="weight-projection-badge" id="mobileWeightProjectionBadge">
+               <span class="proj-icon">📉</span>
+               <div>
+                 <div class="proj-label">Projected in 3 days</div>
+                 <div class="proj-value" id="mobileWeightProjectionValue">—</div>
+               </div>
+             </div>
+             <canvas id="mobileWeightChart" height="200"></canvas>
+             <div class="m-card-actions">
+               <button class="primary" id="mobileAddWeightBtn">Log weight</button>
+             </div>
+           </section>
          </div>
        </div>
 
-       <br><br>
-       <!-- Slide 2: Foods + Calorie Deficit -->
+       <!-- Tab 2: Nutrition -->
        <div class="mobile-slide next" id="mobile-slide-2">
          <div class="mobile-slide-content">
-          <h2>My Foods</h2>
-          <canvas id="mobileFoodChart" height="200"></canvas>
-          <button class="ghost" id="mobileToggleFoodDetail">Show More</button>
-          <button class="primary" id="mobileShowFoods">Show Foods</button>
+           <section class="m-card">
+             <div class="m-card-head">
+               <div><h2>My Foods</h2></div>
+               <button class="chip ghost" id="mobileToggleFoodDetail">Show More</button>
+             </div>
+             <canvas id="mobileFoodChart" height="200"></canvas>
+             <div class="m-card-actions">
+               <button class="primary" id="mobileShowFoods">Log food</button>
+             </div>
+           </section>
 
-          <br><br>
-          <hr style="border: none; height: 1px; background: rgba(255,255,255,0.1); margin: 20px 0;">
-          <br>
-
-          <h2>Total Calorie Deficit</h2>
-          <canvas id="mobileTotalChart" height="200"></canvas>
-          <button class="ghost" id="mobileToggleFat">Show More</button>
-          <button class="primary" id="mobileAddCaloriesBtn">Add Calories</button>
+           <section class="m-card">
+             <div class="m-card-head">
+               <div><h2>Total Calorie Deficit</h2></div>
+               <button class="chip ghost" id="mobileToggleFat">Show More</button>
+             </div>
+             <canvas id="mobileTotalChart" height="200"></canvas>
+             <div class="m-card-actions">
+               <button class="ghost" id="mobileAddCaloriesBtn">Add calories</button>
+             </div>
+           </section>
          </div>
        </div>
 
-       <!-- Slide 3: User Profile -->
+       <!-- Tab 3: Profile -->
        <div class="mobile-slide next" id="mobile-slide-3">
          <div class="mobile-slide-content">
-           <h2>User Profile</h2>
-           <div class="user-actions">
-             <button class="settings-btn" id="mobileOpenSettings" disabled>Settings</button>
-             <button class="danger-btn" id="mobileDeleteAccountBtn">Delete Account</button>
-             <button class="logout-btn" id="mobileLogoutBtn">Logout</button>
+           <section class="m-card profile-head">
+             <div class="profile-avatar" id="profileAvatar" aria-hidden="true">🙂</div>
+             <div>
+               <div class="profile-email" id="profileEmail">Signed in</div>
+               <div class="profile-meta" id="profileMeta"></div>
+             </div>
+           </section>
+           <div class="list-group">
+             <button class="settings-btn" id="mobileOpenSettings" disabled><span>Settings</span><span class="chev" aria-hidden="true">›</span></button>
+             <button class="logout-btn" id="mobileLogoutBtn"><span>Log out</span><span class="chev" aria-hidden="true">›</span></button>
            </div>
+           <div class="list-group">
+             <button class="danger-btn" id="mobileDeleteAccountBtn"><span>Delete account</span></button>
+           </div>
+           <p class="list-caption">Deleting your account can't be undone.</p>
          </div>
        </div>
 
-             <!-- Mobile Navigation -->
-      <div class="mobile-navigation">
-        <div class="swipe-hint" style="display:none">
-          <span>← Swipe to navigate →</span>
-        </div>
-        <div class="mobile-indicators">
-          <div class="mobile-indicator active"></div>
-          <div class="mobile-indicator"></div>
-          <div class="mobile-indicator"></div>
-        </div>
-      </div>
-     </div> 
+       <!-- Tab bar -->
+       <nav class="mobile-navigation" aria-label="Sections">
+         <div class="swipe-hint" style="display:none"><span>← Swipe to navigate →</span></div>
+         <div class="mobile-indicators" role="tablist">
+           <div class="mobile-indicator active" role="tab" tabindex="0" aria-label="Activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"/></svg><span>Activity</span></div>
+           <div class="mobile-indicator" role="tab" tabindex="0" aria-label="Nutrition"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.2c-1.6-1.7-4.6-1.8-6.1.4-1.7 2.4-1 7.2 1.5 10.2 1.2 1.5 2.5 2 3.4 1.6.5-.2.9-.3 1.2-.3s.7.1 1.2.3c.9.4 2.2-.1 3.4-1.6 2.5-3 3.2-7.8 1.5-10.2-1.5-2.2-4.5-2.1-6.1-.4Z"/><path d="M12 7c0-2 1-3.4 3-4"/></svg><span>Nutrition</span></div>
+           <div class="mobile-indicator" role="tab" tabindex="0" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4 4.4-6 8-6s6.6 2 8 6"/></svg><span>Profile</span></div>
+         </div>
+       </nav>
+     </div>
      <!-- Desktop Container -->
      <div class="desktop-container">
 
      <!-- Authentication Modal -->
     <div id="authModal" class="modal-overlay hidden">
       <div class="modal">
+        <div class="auth-brand"><div class="auth-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C8.3 6.2 6.5 9.8 6.5 13.2a5.5 5.5 0 0 0 11 0c0-2.1-.8-4.1-2.3-6.1-.4 1.5-1.2 2.6-2.4 3.2.4-2.9-.2-5.5-.8-7.8Z" fill="#06150f"/></svg></div><div class="auth-brand-name">Smart Calorie Tracker</div><div class="auth-brand-tag">Workouts, food and weight in one place</div></div>
         <!-- Login Form -->
         <form id="loginForm" autocomplete="on">
           <div class="modal-header">
@@ -1002,11 +598,11 @@
              </div>
           </div>
           <div class="field">
-            <label class="label">EMAIL ADDRESS</label>
-            <input id="loginEmail" type="email" placeholder="Enter your email" autocomplete="username" />
+            <label class="label" for="loginEmail">Email</label>
+            <input id="loginEmail" inputmode="email" autocapitalize="off" spellcheck="false" type="email" placeholder="Enter your email" autocomplete="username" />
           </div>
           <div class="field">
-            <label class="label">PASSWORD</label>
+            <label class="label" for="loginPassword">Password</label>
             <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" />
           </div>
                      <button class="primary" id="loginBtn" type="submit">Sign In</button>
@@ -1022,21 +618,20 @@
             <div class="modal-icon">🚀</div>
                          <div>
                <h3 class="modal-title">Create Account</h3>
-               <p class="modal-subtitle">Join WorkSmart and track your fitness journey</p>
+               <p class="modal-subtitle">Start tracking your workouts, food and weight</p>
              </div>
           </div>
           <div class="field">
-            <label class="label">EMAIL ADDRESS</label>
-            <input id="signupEmail" type="email" placeholder="Enter your email" />
+            <label class="label" for="signupEmail">Email</label>
+            <input id="signupEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Enter your email" />
           </div>
           <div class="field">
-            <label class="label">PASSWORD</label>
-            <input id="signupPassword" type="password" placeholder="Enter your password" />
-            <small style="color: var(--muted); font-size: 12px;">Minimum 6 characters</small>
+            <label class="label" for="signupPassword">Password</label>
+            <input id="signupPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters" />
           </div>
           <div class="field">
-            <label class="label">CONFIRM PASSWORD</label>
-            <input id="confirmPassword" type="password" placeholder="Confirm your password" />
+            <label class="label" for="confirmPassword">Confirm password</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Confirm your password" />
           </div>
           <button class="primary" id="signupBtn">Create Account</button>
           <div class="auth-toggle">
@@ -1056,18 +651,18 @@
         </div>
         <div class="field">
           <label class="label" for="setupAge">Age</label>
-          <input id="setupAge" type="number" placeholder="22" />
+          <input id="setupAge" type="number" inputmode="numeric" placeholder="22" />
         </div>
         <div class="field">
           <label class="label">Height</label>
           <div class="row">
-            <input id="setupHeightFt" type="number" placeholder="5" />
-            <input id="setupHeightIn" type="number" placeholder="9" />
+            <input id="setupHeightFt" type="number" inputmode="numeric" placeholder="5" />
+            <input id="setupHeightIn" type="number" inputmode="numeric" placeholder="9" />
           </div>
         </div>
         <div class="field">
           <label class="label" for="setupWeight">Weight (lb)</label>
-          <input id="setupWeight" type="number" placeholder="170" />
+          <input id="setupWeight" type="number" inputmode="decimal" placeholder="170" />
         </div>
         <div class="result" id="setupResult"></div>
         <button class="primary" id="saveProfileBtn">Save Profile</button>
@@ -1087,18 +682,18 @@
          </div>
          <div class="field">
            <label class="label" for="settingsAge">Age</label>
-           <input id="settingsAge" type="number" />
+           <input id="settingsAge" type="number" inputmode="numeric" />
          </div>
          <div class="field">
            <label class="label">Height</label>
            <div class="row">
-             <input id="settingsHeightFt" type="number" />
-             <input id="settingsHeightIn" type="number" />
+             <input id="settingsHeightFt" type="number" inputmode="numeric" />
+             <input id="settingsHeightIn" type="number" inputmode="numeric" />
            </div>
          </div>
          <div class="field">
            <label class="label" for="settingsWeight">Weight (lb)</label>
-           <input id="settingsWeight" type="number" />
+           <input id="settingsWeight" type="number" inputmode="decimal" />
          </div>
          <div class="field">
            <label class="label" for="settingsTheme">Theme</label>
@@ -1155,7 +750,7 @@
          <div class="field">
            <label class="label" for="caloriesAmount">Calories</label>
            <input id="caloriesAmount" type="number" placeholder="Enter calories (positive or negative)" />
-           <small style="color: var(--muted); font-size: 12px;">Use negative values to subtract calories</small>
+           <small>Use a negative number to subtract calories.</small>
          </div>
          <div class="field">
            <label class="label" for="caloriesDate">Date</label>
@@ -1182,7 +777,7 @@
          </div>
          <div class="field">
            <label class="label" for="dailyWeight">Weight (lb)</label>
-           <input id="dailyWeight" type="number" step="0.1" placeholder="Enter your weight" />
+           <input id="dailyWeight" type="number" inputmode="decimal" step="0.1" placeholder="Enter your weight" />
          </div>
          <div class="user-actions">
            <button class="primary" id="submitDailyWeight">Submit</button>
@@ -1204,11 +799,11 @@
          </div>
          <div class="field">
            <label class="label" for="weightAmount">Weight (lb)</label>
-           <input id="weightAmount" type="number" step="0.1" placeholder="Enter your weight" />
+           <input id="weightAmount" type="number" inputmode="decimal" step="0.1" placeholder="Enter your weight" />
          </div>
          <div class="field">
            <label class="label" for="weightGoal">Weight Goal (lb)</label>
-           <input id="weightGoal" type="number" step="0.1" placeholder="Enter target weight" />
+           <input id="weightGoal" type="number" inputmode="decimal" step="0.1" placeholder="Enter target weight" />
          </div>
          <div class="field">
            <label class="label" for="weightDate">Date</label>
@@ -1233,7 +828,7 @@
              <p class="modal-subtitle">Select your workout type</p>
            </div>
          </div>
-        <div class="menu-grid" style="margin-bottom: 20px;">
+        <div class="menu-grid">
           <div class="menu-tile" id="mobileOpenTreadmill">
             <div class="menu-emoji">🏃‍♂️</div>
             <div>Treadmill</div>
@@ -1277,20 +872,20 @@
         </div>
         <div class="field">
           <label class="label" for="mobileTspeed">Speed (mph)</label>
-          <input id="mobileTspeed" type="number" step="0.1" placeholder="3.5" />
+          <input id="mobileTspeed" type="number" inputmode="decimal" step="0.1" placeholder="3.5" />
         </div>
          <div class="field">
            <label class="label" for="mobileTgrade">Incline (%)</label>
-           <input id="mobileTgrade" type="number" step="0.1" placeholder="7.5" />
+           <input id="mobileTgrade" type="number" inputmode="decimal" step="0.1" placeholder="7.5" />
          </div>
          <div class="field">
            <label class="label" for="mobileTdur">Duration (min)</label>
-           <input id="mobileTdur" type="number" placeholder="30" />
+           <input id="mobileTdur" type="number" inputmode="numeric" placeholder="30" />
          </div>
          <div class="result" id="mobileTresult"></div>
          <div class="user-actions">
-           <button class="primary" id="mobileTcalc" style="padding: 12px 18px; font-size: 15px;">Log Calories</button>
-           <button class="ghost" id="closeMobileTreadmill" style="padding: 12px 18px; font-size: 15px;">Close</button>
+           <button class="primary" id="mobileTcalc">Log Calories</button>
+           <button class="ghost" id="closeMobileTreadmill">Close</button>
          </div>
        </div>
      </div>
@@ -1311,7 +906,7 @@
         </div>
         <div class="field">
           <label class="label" for="mobileSdur">Duration (min)</label>
-          <input id="mobileSdur" type="number" placeholder="20" />
+          <input id="mobileSdur" type="number" inputmode="numeric" placeholder="20" />
         </div>
          <div class="field">
            <label class="label" for="mobileSintensity">Intensity</label>
@@ -1324,12 +919,12 @@
          </div>
          <div class="field hidden" id="mobileCustomMetField">
            <label class="label" for="mobileScustom">Custom MET</label>
-           <input id="mobileScustom" type="number" step="0.1" placeholder="9.5" />
+           <input id="mobileScustom" type="number" inputmode="decimal" step="0.1" placeholder="9.5" />
          </div>
          <div class="result" id="mobileSresult"></div>
          <div class="user-actions">
-           <button class="primary" id="mobileScalc" style="padding: 12px 18px; font-size: 15px;">Log Calories</button>
-           <button class="ghost" id="closeMobileStairs" style="padding: 12px 18px; font-size: 15px;">Close</button>
+           <button class="primary" id="mobileScalc">Log Calories</button>
+           <button class="ghost" id="closeMobileStairs">Close</button>
          </div>
       </div>
     </div>
@@ -1350,7 +945,7 @@
         </div>
         <div class="field">
           <label class="label" for="mobileHsteps">Steps</label>
-          <input id="mobileHsteps" type="number" placeholder="10000" />
+          <input id="mobileHsteps" type="number" inputmode="numeric" placeholder="10000" />
         </div>
         <div class="field">
           <label class="label" for="mobileHintensity">Intensity</label>
@@ -1362,8 +957,8 @@
         </div>
         <div class="result" id="mobileHresult"></div>
         <div class="user-actions">
-          <button class="primary" id="mobileHcalc" style="padding: 12px 18px; font-size: 15px;">Log Calories</button>
-          <button class="ghost" id="closeMobileHiking" style="padding: 12px 18px; font-size: 15px;">Close</button>
+          <button class="primary" id="mobileHcalc">Log Calories</button>
+          <button class="ghost" id="closeMobileHiking">Close</button>
         </div>
       </div>
     </div>
@@ -1384,7 +979,7 @@
         </div>
         <div class="field">
           <label class="label" for="mobileMbdur">Duration (min)</label>
-          <input id="mobileMbdur" type="number" placeholder="45" />
+          <input id="mobileMbdur" type="number" inputmode="numeric" placeholder="45" />
         </div>
         <div class="field">
           <label class="label" for="mobileMbintensity">Intensity</label>
@@ -1398,12 +993,12 @@
         </div>
         <div class="field hidden" id="mobileMbCustomMetField">
           <label class="label" for="mobileMbscustom">Custom MET</label>
-          <input id="mobileMbscustom" type="number" step="0.1" placeholder="9" />
+          <input id="mobileMbscustom" type="number" inputmode="decimal" step="0.1" placeholder="9" />
         </div>
         <div class="result" id="mobileMbresult"></div>
         <div class="user-actions">
-          <button class="primary" id="mobileMbcalc" style="padding: 12px 18px; font-size: 15px;">Log Calories</button>
-          <button class="ghost" id="closeMobileMountainBiking" style="padding: 12px 18px; font-size: 15px;">Close</button>
+          <button class="primary" id="mobileMbcalc">Log Calories</button>
+          <button class="ghost" id="closeMobileMountainBiking">Close</button>
         </div>
       </div>
     </div>
@@ -1424,16 +1019,16 @@
         </div>
         <div class="field">
           <label class="label" for="mobileElldur">Duration (min)</label>
-          <input id="mobileElldur" type="number" min="1" placeholder="30" />
+          <input id="mobileElldur" type="number" inputmode="numeric" min="1" placeholder="30" />
         </div>
         <div class="field">
           <label class="label" for="mobileEllcalories">Calories</label>
-          <input id="mobileEllcalories" type="number" min="1" placeholder="250" />
+          <input id="mobileEllcalories" type="number" inputmode="numeric" min="1" placeholder="250" />
         </div>
         <div class="result" id="mobileEllresult"></div>
         <div class="user-actions">
-          <button class="primary" id="mobileEllcalc" style="padding: 12px 18px; font-size: 15px;">Log Calories</button>
-          <button class="ghost" id="closeMobileElliptical" style="padding: 12px 18px; font-size: 15px;">Close</button>
+          <button class="primary" id="mobileEllcalc">Log Calories</button>
+          <button class="ghost" id="closeMobileElliptical">Close</button>
         </div>
       </div>
     </div>
@@ -1448,7 +1043,7 @@
              <p class="modal-subtitle">Select your food type</p>
            </div>
          </div>
-         <div class="menu-grid" style="margin-bottom: 20px;">
+         <div class="menu-grid">
            <div class="menu-tile" id="mobileOpenTacos">
              <div class="menu-emoji">🌮</div>
              <div>Tacos</div>
@@ -1482,11 +1077,19 @@
          </div>
          <div class="field">
            <label class="label" for="mobileCustomFoodCalories">Calories (per serving)</label>
-           <input id="mobileCustomFoodCalories" type="number" placeholder="350" />
+           <input id="mobileCustomFoodCalories" type="number" inputmode="numeric" placeholder="350" />
          </div>
          <div class="field">
-           <label class="label" for="mobileCustomFoodImageUrl">Image URL (optional)</label>
-           <input id="mobileCustomFoodImageUrl" type="url" placeholder="https://example.com/food.jpg" />
+           <span class="label">Picture <span class="optional">(optional)</span></span>
+           <div class="image-picker">
+             <div class="image-picker-preview" id="mobileCustomFoodImagePreview" aria-hidden="true">🍽️</div>
+             <div class="image-picker-actions">
+               <label class="upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Upload photo</span><input type="file" accept="image/*" id="mobileCustomFoodImageFile" /></label>
+               <button type="button" class="link-btn hidden" id="mobileCustomFoodImageRemove">Remove</button>
+               <span class="image-picker-note" id="mobileCustomFoodImageNote" role="status"></span>
+             </div>
+           </div>
+           <input id="mobileCustomFoodImageUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Or paste an image link" aria-label="Image link" />
          </div>
          <div class="result" id="mobileCustomFoodResult"></div>
          <div class="user-actions">
@@ -1508,7 +1111,7 @@
          </div>
          <div class="field">
            <label class="label" for="logFoodQuantity">Quantity (servings)</label>
-           <input id="logFoodQuantity" type="number" min="0.1" step="0.1" placeholder="1" value="1" />
+           <input id="logFoodQuantity" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="1" value="1" />
          </div>
          <div class="result" id="logFoodResult">
            <div class="math" id="logFoodCalcDisplay">Total: 0 kcal</div>
@@ -1526,7 +1129,7 @@
          <div class="modal-header">
            <div class="modal-icon" id="workoutIcon">🏋️</div>
            <div>
-             <h3 class="modal-title" id="addWorkoutTitle">Add Workout Type</h3>
+             <h3 class="modal-title" id="addWorkoutTitle">Add Workout</h3>
              <p class="modal-subtitle" id="addWorkoutSubtitle">Create a new weight workout</p>
            </div>
          </div>
@@ -1535,13 +1138,22 @@
            <input id="workoutName" type="text" placeholder="e.g., Bench Press" />
          </div>
          <div class="field">
-           <label class="label" for="workoutImageUrl">Image URL (optional)</label>
-           <input id="workoutImageUrl" type="url" placeholder="https://example.com/workout.jpg" />
+           <span class="label">Picture <span class="optional">(optional)</span></span>
+           <div class="image-picker">
+             <div class="image-picker-preview" id="workoutImagePreview" aria-hidden="true">🏋️</div>
+             <div class="image-picker-actions">
+               <label class="upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Upload photo</span><input type="file" accept="image/*" id="workoutImageFile" /></label>
+               <button type="button" class="link-btn hidden" id="workoutImageRemove">Remove</button>
+               <span class="image-picker-note" id="workoutImageNote" role="status"></span>
+             </div>
+           </div>
+           <input id="workoutImageUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Or paste an image link" aria-label="Image link" />
          </div>
          <div class="result" id="workoutResult"></div>
          <div class="user-actions">
            <button class="primary" id="addWorkoutSubmit">Add Workout</button>
            <button class="ghost" id="cancelAddWorkout">Cancel</button>
+           <button class="danger-text hidden" type="button" id="deleteWorkoutBtn">Delete workout</button>
          </div>
        </div>
      </div>
@@ -1562,18 +1174,18 @@
         </div>
         <div class="field">
           <label class="label" for="workoutWeight">Weight (lbs)</label>
-          <input id="workoutWeight" type="number" step="0.1" placeholder="Enter weight" />
+          <input id="workoutWeight" type="number" inputmode="decimal" step="0.1" placeholder="Enter weight" />
         </div>
          <div class="field">
            <label class="label" for="workoutReps">Reps</label>
-           <input id="workoutReps" type="number" placeholder="Enter reps" />
+           <input id="workoutReps" type="number" inputmode="numeric" placeholder="Enter reps" />
          </div>
          <div class="goal-module" id="workoutGoalModule">
            <div class="goal-module-title">
              <span>🎯 Today's Goal</span>
              <span class="goal-pct" id="workoutGoalPct">0%</span>
            </div>
-           <div class="field" style="margin-bottom:8px">
+           <div class="field">
              <label class="label" for="workoutGoalAmount">Goal reps (total for the day)</label>
              <input id="workoutGoalAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="100" />
            </div>
@@ -1599,7 +1211,7 @@
          <div class="modal-header">
            <div class="modal-icon" id="mobileWorkoutIcon">🏋️</div>
            <div>
-             <h3 class="modal-title" id="mobileAddWorkoutTitle">Add Workout Type</h3>
+             <h3 class="modal-title" id="mobileAddWorkoutTitle">Add Workout</h3>
              <p class="modal-subtitle" id="mobileAddWorkoutSubtitle">Create a new weight workout</p>
            </div>
          </div>
@@ -1608,13 +1220,22 @@
            <input id="mobileWorkoutName" type="text" placeholder="e.g., Bench Press" />
          </div>
          <div class="field">
-           <label class="label" for="mobileWorkoutImageUrl">Image URL (optional)</label>
-           <input id="mobileWorkoutImageUrl" type="url" placeholder="https://example.com/workout.jpg" />
+           <span class="label">Picture <span class="optional">(optional)</span></span>
+           <div class="image-picker">
+             <div class="image-picker-preview" id="mobileWorkoutImagePreview" aria-hidden="true">🏋️</div>
+             <div class="image-picker-actions">
+               <label class="upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Upload photo</span><input type="file" accept="image/*" id="mobileWorkoutImageFile" /></label>
+               <button type="button" class="link-btn hidden" id="mobileWorkoutImageRemove">Remove</button>
+               <span class="image-picker-note" id="mobileWorkoutImageNote" role="status"></span>
+             </div>
+           </div>
+           <input id="mobileWorkoutImageUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Or paste an image link" aria-label="Image link" />
          </div>
          <div class="result" id="mobileWorkoutResult"></div>
          <div class="user-actions">
            <button class="primary" id="mobileAddWorkoutSubmit">Add Workout</button>
            <button class="ghost" id="mobileCancelAddWorkout">Cancel</button>
+           <button class="danger-text hidden" type="button" id="mobileDeleteWorkoutBtn">Delete workout</button>
          </div>
        </div>
      </div>
@@ -1635,18 +1256,18 @@
         </div>
         <div class="field">
           <label class="label" for="mobileWorkoutWeight">Weight (lbs)</label>
-          <input id="mobileWorkoutWeight" type="number" step="0.1" placeholder="Enter weight" />
+          <input id="mobileWorkoutWeight" type="number" inputmode="decimal" step="0.1" placeholder="Enter weight" />
         </div>
          <div class="field">
            <label class="label" for="mobileWorkoutReps">Reps</label>
-           <input id="mobileWorkoutReps" type="number" placeholder="Enter reps" />
+           <input id="mobileWorkoutReps" type="number" inputmode="numeric" placeholder="Enter reps" />
          </div>
          <div class="goal-module" id="mobileWorkoutGoalModule">
            <div class="goal-module-title">
              <span>🎯 Today's Goal</span>
              <span class="goal-pct" id="mobileWorkoutGoalPct">0%</span>
            </div>
-           <div class="field" style="margin-bottom:8px">
+           <div class="field">
              <label class="label" for="mobileWorkoutGoalAmount">Goal reps (total for the day)</label>
              <input id="mobileWorkoutGoalAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="100" />
            </div>
@@ -1659,8 +1280,8 @@
            </div>
          </div>
          <div class="user-actions">
-           <button class="primary" id="mobileWorkoutEntrySubmit" style="padding: 12px 18px; font-size: 15px;">Log Workout</button>
-           <button class="ghost" id="mobileCancelWorkoutEntry" style="padding: 12px 18px; font-size: 15px;">Cancel</button>
+           <button class="primary" id="mobileWorkoutEntrySubmit">Log Workout</button>
+           <button class="ghost" id="mobileCancelWorkoutEntry">Cancel</button>
          </div>
          <div class="result" id="mobileWorkoutEntryResult"></div>
        </div>
@@ -1721,13 +1342,13 @@
       <!-- My Foods + Total Burned -->
       <section class="card">
         <h2 style="margin-bottom: 16px;">My Foods</h2>
-        <canvas id="desktopFoodChart" height="200"></canvas>
+        <canvas id="desktopFoodChart" width="780" height="300"></canvas>
         <button class="ghost" id="desktopToggleFoodDetail">Show More</button>
         <button class="primary" id="desktopShowFoods">Show Foods</button>
 
         <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1);">
           <h2>Total Calorie Deficit</h2>
-          <canvas id="totalChart" height="200"></canvas>
+          <canvas id="totalChart" width="780" height="300"></canvas>
           <button class="ghost" id="toggleFat">Show More</button>
           <button class="primary" id="addCaloriesBtn">Add Calories</button>
         </div>
@@ -1736,7 +1357,7 @@
              <!-- Total Calories Burnt -->
        <section class="card">
          <h2>Calories Burnt</h2>
-         <canvas id="workoutChart" height="200"></canvas>
+         <canvas id="workoutChart" width="780" height="300"></canvas>
          <button class="ghost hidden" id="toggleWorkoutFat">Show Fat Loss</button>
          <button class="primary" id="showWorkouts">Show Workouts</button>
          
@@ -1744,7 +1365,7 @@
          <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1);">
            <h2 style="margin-bottom: 8px; cursor: pointer;" id="weightLiftedTitle" title="Double-click to set custom title">Weight Lifted</h2>
            <p class="chart-subtitle" id="weightLiftedSubtitle">(All Workouts)</p>
-           <canvas id="weightLiftedChart" height="200"></canvas>
+           <canvas id="weightLiftedChart" width="780" height="300"></canvas>
            <button class="ghost hidden" id="toggleWeightLiftedReps">Show Reps Instead</button>
            <div style="text-align: center; margin: 10px 0;">
              <button class="primary" id="showWeightLiftedWorkouts">Hide Workouts</button>
@@ -1775,7 +1396,7 @@
                <div class="proj-value" id="desktopWeightProjectionValue">—</div>
              </div>
            </div>
-           <canvas id="weightChart" height="200"></canvas>
+           <canvas id="weightChart" width="780" height="300"></canvas>
            <button class="ghost hidden" id="toggleWeightFat">Show Fat Loss</button>
            <button class="primary" id="addWeightBtn">Add Weight</button>
          </div>
@@ -1816,19 +1437,19 @@
         </div>
         <div class="field">
           <label class="label" for="tspeed">Speed (mph)</label>
-          <input id="tspeed" type="number" step="0.1" placeholder="3.5" />
+          <input id="tspeed" type="number" inputmode="decimal" step="0.1" placeholder="3.5" />
         </div>
         <div class="field">
           <label class="label" for="tgrade">Incline (%)</label>
-          <input id="tgrade" type="number" step="0.1" placeholder="7.5" />
+          <input id="tgrade" type="number" inputmode="decimal" step="0.1" placeholder="7.5" />
         </div>
         <div class="field">
           <label class="label" for="tdur">Duration (min)</label>
-          <input id="tdur" type="number" placeholder="30" />
+          <input id="tdur" type="number" inputmode="numeric" placeholder="30" />
         </div>
                  <div class="result" id="tresult"></div>
          <button class="primary" id="tcalc">Log Calories</button>
-         <canvas id="tchart" height="200"></canvas>
+         <canvas id="tchart" width="780" height="300"></canvas>
          <button class="ghost hidden" id="toggleTreadmillFat">Show Fat Loss</button>
          <button class="primary" id="backFromTreadmill">Back</button>
       </section>
@@ -1842,7 +1463,7 @@
         </div>
         <div class="field">
           <label class="label" for="sdur">Duration (min)</label>
-          <input id="sdur" type="number" placeholder="20" />
+          <input id="sdur" type="number" inputmode="numeric" placeholder="20" />
         </div>
         <div class="field">
           <label class="label" for="sintensity">Intensity</label>
@@ -1855,11 +1476,11 @@
         </div>
         <div class="field hidden" id="customMetField">
           <label class="label" for="scustom">Custom MET</label>
-          <input id="scustom" type="number" step="0.1" placeholder="9.5" />
+          <input id="scustom" type="number" inputmode="decimal" step="0.1" placeholder="9.5" />
         </div>
                  <div class="result" id="sresult"></div>
          <button class="primary" id="scalc">Log Calories</button>
-         <canvas id="schart" height="200"></canvas>
+         <canvas id="schart" width="780" height="300"></canvas>
          <button class="ghost hidden" id="toggleStairsFat">Show Fat Loss</button>
                   <button class="primary" id="backFromStairs">Back</button>
        </section>
@@ -1873,7 +1494,7 @@
         </div>
         <div class="field">
           <label class="label" for="mbdur">Duration (min)</label>
-          <input id="mbdur" type="number" placeholder="45" />
+          <input id="mbdur" type="number" inputmode="numeric" placeholder="45" />
         </div>
         <div class="field">
           <label class="label" for="mbintensity">Intensity</label>
@@ -1887,7 +1508,7 @@
         </div>
         <div class="field hidden" id="mbCustomMetField">
           <label class="label" for="mbscustom">Custom MET</label>
-          <input id="mbscustom" type="number" step="0.1" placeholder="9" />
+          <input id="mbscustom" type="number" inputmode="decimal" step="0.1" placeholder="9" />
         </div>
         <div class="result" id="mbresult"></div>
         <button class="primary" id="mbcalc">Log Calories</button>
@@ -1903,11 +1524,11 @@
         </div>
         <div class="field">
           <label class="label" for="elldur">Duration (min)</label>
-          <input id="elldur" type="number" min="1" placeholder="30" />
+          <input id="elldur" type="number" inputmode="numeric" min="1" placeholder="30" />
         </div>
         <div class="field">
           <label class="label" for="ellcalories">Calories</label>
-          <input id="ellcalories" type="number" min="1" placeholder="250" />
+          <input id="ellcalories" type="number" inputmode="numeric" min="1" placeholder="250" />
         </div>
         <div class="result" id="ellresult"></div>
         <button class="primary" id="ellcalc">Log Calories</button>
@@ -2157,7 +1778,20 @@
       document.getElementById('profileModal').classList.add('hidden');
     }
 
+     function updateProfileCard() {
+       const email = (currentUser && currentUser.email) || '';
+       const emailEl = document.getElementById('profileEmail');
+       if (!emailEl) return;
+       emailEl.textContent = email || 'Signed in';
+       document.getElementById('profileAvatar').textContent = email ? email.trim()[0] : '🙂';
+       const bits = [];
+       if (userProfile && userProfile.bmr) bits.push('BMR ' + Math.round(userProfile.bmr).toLocaleString() + ' kcal/day');
+       if (userProfile && userProfile.weight) bits.push(userProfile.weight + ' lb');
+       document.getElementById('profileMeta').textContent = bits.join(' · ');
+     }
+
          function showApp() {
+       updateProfileCard();
        document.getElementById('authModal').classList.add('hidden');
        document.getElementById('profileModal').classList.add('hidden');
        document.getElementById('appContent').classList.remove('hidden');
@@ -2657,6 +2291,7 @@
        } catch (error) {
          console.error('Error loading user data:', error);
        }
+       loadImages();
      }
 
          async function saveUserData() {
@@ -2692,6 +2327,7 @@
              workoutRepGoals,
            lastUpdated: new Date()
          });
+         syncImageStore();
        } catch (error) {
          console.error('Error saving user data:', error);
        }
@@ -3429,13 +3065,14 @@
 
      function showMobileCustomFoodModal() {
        const mobileCustomFoodModal = document.getElementById('mobileCustomFoodModal');
+       clearTimeout(mobileCustomFoodModal._closeTimer); // a save's delayed close must not shut this reopened sheet
        mobileCustomFoodModal.classList.remove('hidden');
        mobileCustomFoodModal.style.zIndex = '2000';
        document.getElementById('mobileCustomFoodTitle').textContent = 'Add Custom Food';
        document.getElementById('mobileCustomFoodSubtitle').textContent = 'Create your own food entry';
        document.getElementById('mobileCustomFoodName').value = '';
        document.getElementById('mobileCustomFoodCalories').value = '';
-       document.getElementById('mobileCustomFoodImageUrl').value = '';
+       setImageField('mobileCustomFoodImageUrl', '');
        document.getElementById('customFoodIcon').textContent = '🍽️';
        document.getElementById('mobileCustomFoodCalc').textContent = 'Add Food';
        delete mobileCustomFoodModal.dataset.originalName;
@@ -3494,26 +3131,29 @@
 
      function showAddWorkoutModal(existingWorkoutName = null) {
        const addWorkoutModal = document.getElementById('addWorkoutModal');
+       clearTimeout(addWorkoutModal._closeTimer); // a save's delayed close must not shut this reopened sheet
        addWorkoutModal.classList.remove('hidden');
        addWorkoutModal.style.zIndex = '2000';
        
        if (existingWorkoutName && workoutTypes[existingWorkoutName]) {
          const workout = workoutTypes[existingWorkoutName];
          document.getElementById('addWorkoutTitle').textContent = 'Edit Workout';
-         document.getElementById('addWorkoutSubtitle').textContent = 'Update workout name or icon';
+         document.getElementById('addWorkoutSubtitle').textContent = 'Change the name or picture';
          document.getElementById('workoutName').value = workout.name;
-         document.getElementById('workoutImageUrl').value = workout.imageUrl || '';
+         setImageField('workoutImageUrl', workout.imageUrl || '');
          setModalIcon('workoutIcon', workout);
          document.getElementById('addWorkoutSubmit').textContent = 'Save Changes';
          addWorkoutModal.dataset.originalName = existingWorkoutName;
+         document.getElementById('deleteWorkoutBtn').classList.remove('hidden');
        } else {
-         document.getElementById('addWorkoutTitle').textContent = 'Add Workout Type';
+         document.getElementById('addWorkoutTitle').textContent = 'Add Workout';
          document.getElementById('addWorkoutSubtitle').textContent = 'Create a new weight workout';
          document.getElementById('workoutName').value = '';
-         document.getElementById('workoutImageUrl').value = '';
+         setImageField('workoutImageUrl', '');
          document.getElementById('workoutIcon').textContent = '🏋️';
          document.getElementById('addWorkoutSubmit').textContent = 'Add Workout';
          delete addWorkoutModal.dataset.originalName;
+         document.getElementById('deleteWorkoutBtn').classList.add('hidden');
        }
        document.getElementById('workoutResult').innerHTML = '';
      }
@@ -3566,26 +3206,29 @@
 
      function showMobileAddWorkoutModal(existingWorkoutName = null) {
        const mobileAddWorkoutModal = document.getElementById('mobileAddWorkoutModal');
+       clearTimeout(mobileAddWorkoutModal._closeTimer); // a save's delayed close must not shut this reopened sheet
        mobileAddWorkoutModal.classList.remove('hidden');
        mobileAddWorkoutModal.style.zIndex = '2000';
        
        if (existingWorkoutName && workoutTypes[existingWorkoutName]) {
          const workout = workoutTypes[existingWorkoutName];
          document.getElementById('mobileAddWorkoutTitle').textContent = 'Edit Workout';
-         document.getElementById('mobileAddWorkoutSubtitle').textContent = 'Update workout name or icon';
+         document.getElementById('mobileAddWorkoutSubtitle').textContent = 'Change the name or picture';
          document.getElementById('mobileWorkoutName').value = workout.name;
-         document.getElementById('mobileWorkoutImageUrl').value = workout.imageUrl || '';
+         setImageField('mobileWorkoutImageUrl', workout.imageUrl || '');
          setModalIcon('mobileWorkoutIcon', workout);
          document.getElementById('mobileAddWorkoutSubmit').textContent = 'Save Changes';
          mobileAddWorkoutModal.dataset.originalName = existingWorkoutName;
+         document.getElementById('mobileDeleteWorkoutBtn').classList.remove('hidden');
        } else {
-         document.getElementById('mobileAddWorkoutTitle').textContent = 'Add Workout Type';
+         document.getElementById('mobileAddWorkoutTitle').textContent = 'Add Workout';
          document.getElementById('mobileAddWorkoutSubtitle').textContent = 'Create a new weight workout';
          document.getElementById('mobileWorkoutName').value = '';
-         document.getElementById('mobileWorkoutImageUrl').value = '';
+         setImageField('mobileWorkoutImageUrl', '');
          document.getElementById('mobileWorkoutIcon').textContent = '🏋️';
          document.getElementById('mobileAddWorkoutSubmit').textContent = 'Add Workout';
          delete mobileAddWorkoutModal.dataset.originalName;
+         document.getElementById('mobileDeleteWorkoutBtn').classList.add('hidden');
        }
        document.getElementById('mobileWorkoutResult').innerHTML = '';
      }
@@ -3676,7 +3319,7 @@
 
      function updateCustomFoodIcon() {
        const foodName = document.getElementById('mobileCustomFoodName').value;
-       const imageUrl = document.getElementById('mobileCustomFoodImageUrl').value.trim();
+       const imageUrl = imageFieldValue('mobileCustomFoodImageUrl');
        if (imageUrl) {
          setModalIcon('customFoodIcon', { imageUrl, icon: pickEmoji(foodName) }, '🍽️');
        } else {
@@ -3686,7 +3329,7 @@
 
      function updateWorkoutIcon() {
        const workoutName = document.getElementById('workoutName').value;
-       const imageUrl = document.getElementById('workoutImageUrl').value.trim();
+       const imageUrl = imageFieldValue('workoutImageUrl');
        if (imageUrl) {
          setModalIcon('workoutIcon', { imageUrl, icon: pickWorkoutEmoji(workoutName) });
        } else {
@@ -3696,7 +3339,7 @@
 
      function updateMobileWorkoutIcon() {
        const workoutName = document.getElementById('mobileWorkoutName').value;
-       const imageUrl = document.getElementById('mobileWorkoutImageUrl').value.trim();
+       const imageUrl = imageFieldValue('mobileWorkoutImageUrl');
        if (imageUrl) {
          setModalIcon('mobileWorkoutIcon', { imageUrl, icon: pickWorkoutEmoji(workoutName) });
        } else {
@@ -3746,14 +3389,171 @@
        }
      }
 
+     // ===== Pictures for workouts and foods =====
+     // A picture is a web link (https://...) or an uploaded photo. Uploads are cropped to a 256px square JPEG
+     // on the device and saved one per document at users/{uid}/images/{id}, so the main progress document
+     // stays far from Firestore's 1 MB limit. Workouts and foods refer to an upload as "img:<id>".
+     const IMAGE_REF = 'img:';
+     const imageCache = {};          // id -> data URL (loaded, or just uploaded)
+     const pendingImages = {};       // id -> data URL not yet written to Firestore
+     let imageRefsAtLastSync = null; // ids in use when pictures were last loaded or saved
+
+     function imageSrcFor(url) {
+       if (!url) return '';
+       const s = String(url);
+       return s.startsWith(IMAGE_REF) ? (imageCache[s.slice(IMAGE_REF.length)] || '') : s;
+     }
+     function referencedImageIds() {
+       const ids = new Set();
+       [...Object.values(workoutTypes || {}), ...Object.values(customFoods || {})].forEach(item => {
+         if (item && typeof item.imageUrl === 'string' && item.imageUrl.startsWith(IMAGE_REF)) ids.add(item.imageUrl.slice(IMAGE_REF.length));
+       });
+       return ids;
+     }
+     function imagesCollection() {
+       return db.collection('users').doc(currentUser.uid).collection('images');
+     }
+     async function loadImages() {
+       if (!currentUser) return;
+       try {
+         const snap = await imagesCollection().get();
+         snap.forEach(doc => { const d = doc.data(); if (d && d.dataUrl) imageCache[doc.id] = d.dataUrl; });
+       } catch (e) {
+         console.warn('Could not load pictures:', e);
+       }
+       imageRefsAtLastSync = referencedImageIds();
+       try { updateWorkoutMenu(); updateFoodMenu(); } catch (e) { console.warn(e); }
+     }
+     async function syncImageStore() {
+       // Save new uploads that are now in use; remove uploads that were replaced or whose item was deleted.
+       if (!currentUser) return;
+       const inUse = referencedImageIds();
+       for (const id of inUse) {
+         if (!pendingImages[id]) continue;
+         try {
+           await imagesCollection().doc(id).set({ dataUrl: pendingImages[id], createdAt: new Date() });
+           delete pendingImages[id];
+         } catch (e) { console.error('Could not save picture:', e); }
+       }
+       if (!imageRefsAtLastSync) return; // pictures not loaded yet: never delete blind
+       for (const id of imageRefsAtLastSync) {
+         if (inUse.has(id)) continue;
+         try { await imagesCollection().doc(id).delete(); delete imageCache[id]; }
+         catch (e) { console.warn('Could not remove old picture:', e); }
+       }
+       imageRefsAtLastSync = inUse;
+     }
+     function fileToSquareDataUrl(file, size = 256) {
+       return new Promise((resolve, reject) => {
+         const looksLikeImage = file && (/^image\//.test(file.type || '') || /\.(jpe?g|png|gif|webp|heic|heif|avif)$/i.test(file.name || ''));
+         if (!looksLikeImage) { reject(new Error('not an image')); return; }
+         const url = URL.createObjectURL(file);
+         const img = new Image();
+         img.onload = () => {
+           try {
+             const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+             if (!s) throw new Error('empty image');
+             const canvas = document.createElement('canvas');
+             canvas.width = canvas.height = size;
+             const ctx = canvas.getContext('2d');
+             ctx.fillStyle = '#ffffff';
+             ctx.fillRect(0, 0, size, size);
+             ctx.imageSmoothingQuality = 'high';
+             ctx.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, size, size);
+             resolve(canvas.toDataURL('image/jpeg', 0.85));
+           } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+         };
+         img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('could not read image')); };
+         img.src = url;
+       });
+     }
+     function imagePickerParts(urlInputId) {
+       const base = urlInputId.replace(/ImageUrl$/, 'Image');
+       return {
+         input: document.getElementById(urlInputId),
+         preview: document.getElementById(base + 'Preview'),
+         file: document.getElementById(base + 'File'),
+         remove: document.getElementById(base + 'Remove'),
+         note: document.getElementById(base + 'Note'),
+       };
+     }
+     function imageFieldValue(urlInputId) {
+       const input = document.getElementById(urlInputId);
+       if (!input) return '';
+       return input.dataset.imageRef || input.value.trim();
+     }
+     const imagePickerEmoji = {};
+     function refreshImagePicker(urlInputId) {
+       const p = imagePickerParts(urlInputId);
+       if (!p.input) return;
+       const value = imageFieldValue(urlInputId);
+       const src = imageSrcFor(value);
+       const emoji = (imagePickerEmoji[urlInputId] || (() => '🏋️'))() || '🏋️';
+       if (p.preview) {
+         if (src) {
+           p.preview.textContent = '';
+           const img = document.createElement('img');
+           img.alt = '';
+           img.onerror = () => { p.preview.textContent = emoji; };
+           img.src = src;
+           p.preview.appendChild(img);
+         } else {
+           p.preview.textContent = emoji;
+         }
+       }
+       if (p.remove) p.remove.classList.toggle('hidden', !value);
+       p.input.placeholder = p.input.dataset.imageRef ? 'Using your uploaded photo' : 'Or paste an image link';
+     }
+     function setImageField(urlInputId, url) {
+       const p = imagePickerParts(urlInputId);
+       if (!p.input) return;
+       const s = url ? String(url) : '';
+       if (s.startsWith(IMAGE_REF)) { p.input.dataset.imageRef = s; p.input.value = ''; }
+       else { delete p.input.dataset.imageRef; p.input.value = s; }
+       if (p.note) { p.note.textContent = ''; p.note.classList.remove('error'); }
+       refreshImagePicker(urlInputId);
+     }
+     function setupImagePicker(urlInputId, emojiFn, onChange) {
+       const p = imagePickerParts(urlInputId);
+       if (!p.input) return;
+       imagePickerEmoji[urlInputId] = emojiFn;
+       p.input.addEventListener('input', () => {
+         if (p.input.value.trim()) delete p.input.dataset.imageRef;
+         refreshImagePicker(urlInputId);
+       });
+       if (p.file) p.file.addEventListener('change', async () => {
+         const file = p.file.files && p.file.files[0];
+         p.file.value = '';
+         if (!file) return;
+         if (p.note) { p.note.classList.remove('error'); p.note.textContent = 'Preparing photo…'; }
+         try {
+           const dataUrl = await fileToSquareDataUrl(file);
+           const id = 'img_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+           imageCache[id] = dataUrl;
+           pendingImages[id] = dataUrl;
+           p.input.dataset.imageRef = IMAGE_REF + id;
+           p.input.value = '';
+           if (p.note) p.note.textContent = '';
+         } catch (e) {
+           console.warn('Photo upload failed:', e);
+           if (p.note) { p.note.classList.add('error'); p.note.textContent = "Couldn't use that file. Try a JPG or PNG photo."; }
+         }
+         refreshImagePicker(urlInputId);
+         if (onChange) onChange();
+       });
+       if (p.remove) p.remove.addEventListener('click', () => { setImageField(urlInputId, ''); if (onChange) onChange(); });
+       refreshImagePicker(urlInputId);
+     }
+
      function escapeHtmlAttr(str) {
        return String(str || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
      }
 
      function renderMenuIcon(item, fallbackEmoji = '🏋️') {
        const emoji = item.icon || fallbackEmoji;
-       if (item.imageUrl) {
-         return `<div class="menu-icon-wrap"><img class="menu-image" src="${escapeHtmlAttr(item.imageUrl)}" alt="" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div class=\\'menu-emoji\\'>${emoji}</div>');" /></div>`;
+       const src = imageSrcFor(item.imageUrl);
+       if (src) {
+         return `<div class="menu-icon-wrap"><img class="menu-image" src="${escapeHtmlAttr(src)}" alt="" onerror="if(!this.parentNode)return;this.style.display='none';this.insertAdjacentHTML('afterend','<div class=\\'menu-emoji\\'>${emoji}</div>');" /></div>`;
        }
        return `<div class="menu-icon-wrap"><div class="menu-emoji">${emoji}</div></div>`;
      }
@@ -3761,8 +3561,9 @@
      function setModalIcon(elementId, item, fallbackEmoji = '🏋️') {
        const el = document.getElementById(elementId);
        if (!el) return;
-       if (item && item.imageUrl) {
-         el.innerHTML = `<img class="menu-image" src="${escapeHtmlAttr(item.imageUrl)}" alt="" style="width:32px;height:32px;" onerror="this.parentElement.textContent='${fallbackEmoji}';" />`;
+       const src = item && imageSrcFor(item.imageUrl);
+       if (src) {
+         el.innerHTML = `<img class="menu-image" src="${escapeHtmlAttr(src)}" alt="" onerror="if(this.parentElement)this.parentElement.textContent='${fallbackEmoji}';" />`;
        } else {
          el.textContent = (item && item.icon) || fallbackEmoji;
        }
@@ -3828,7 +3629,7 @@
      }
 
      function updateWeightLiftedSubtitle() {
-       const text = filteredWorkout ? `(${filteredWorkout})` : '(All Workouts)';
+       const text = filteredWorkout ? filteredWorkout : 'All workouts';
        const desktop = document.getElementById('weightLiftedSubtitle');
        const mobile = document.getElementById('mobileWeightLiftedSubtitle');
        if (desktop) desktop.textContent = text;
@@ -3893,16 +3694,17 @@
            // Desktop workout button
            const workoutBtn = document.createElement('div');
            workoutBtn.className = `menu-tile ${filteredWorkout === workoutName ? 'filtered' : ''}`;
-           workoutBtn.style.border = filteredWorkout === workoutName ? '2px solid #60a5fa' : '';
            
            
            workoutBtn.innerHTML = `
+             <button class="tile-corner edit-btn" type="button" aria-label="Edit ${escapeHtmlAttr(workout.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>
              ${renderMenuIcon(workout)}
-             <div style="text-align: center; width: 100%;">${workout.name}</div>
-             <button class="primary open-btn" onclick="event.stopPropagation(); showWorkoutEntryModal('${workoutName.replace(/'/g, "\\'")}')" style="margin-top: 4px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 4px auto;">Open</button>
-             <button class="primary edit-btn" onclick="event.stopPropagation(); showAddWorkoutModal('${workoutName.replace(/'/g, "\\'")}')" style="margin-top: 2px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 2px auto;">Edit</button>
-             <button class="delete-btn" onclick="event.stopPropagation(); deleteWorkout('${workoutName.replace(/'/g, "\\'")}')" style="background: #f87171; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; margin-top: 4px;">Delete</button>
+             <div class="tile-name">${escapeHtmlAttr(workout.name)}</div>
+             <div class="tile-meta">${escapeHtmlAttr(workoutLastSetText(workout))}</div>
+             <button class="primary tile-action open-btn" type="button">Log set</button>
            `;
+           workoutBtn.querySelector('.edit-btn').addEventListener('click', (e) => { e.stopPropagation(); showAddWorkoutModal(workoutName); });
+           workoutBtn.querySelector('.open-btn').addEventListener('click', (e) => { e.stopPropagation(); showWorkoutEntryModal(workoutName); });
            
            // Handle clicks with double-tap detection (works on both desktop and mobile)
            workoutBtn.addEventListener('click', (e) => {
@@ -3930,16 +3732,17 @@
            // Mobile workout button
            const mobileWorkoutBtn = document.createElement('div');
            mobileWorkoutBtn.className = `menu-tile ${filteredWorkout === workoutName ? 'filtered' : ''}`;
-           mobileWorkoutBtn.style.border = filteredWorkout === workoutName ? '2px solid #60a5fa' : '';
            
            
            mobileWorkoutBtn.innerHTML = `
+             <button class="tile-corner edit-btn" type="button" aria-label="Edit ${escapeHtmlAttr(workout.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>
              ${renderMenuIcon(workout)}
-             <div style="text-align: center; width: 100%;">${workout.name}</div>
-             <button class="primary open-btn" onclick="event.stopPropagation(); showMobileWorkoutEntryModal('${workoutName.replace(/'/g, "\\'")}')" style="margin-top: 4px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 4px auto;">Open</button>
-             <button class="primary edit-btn" onclick="event.stopPropagation(); showMobileAddWorkoutModal('${workoutName.replace(/'/g, "\\'")}')" style="margin-top: 2px; padding: 5px 12px; font-size: 14px; width: auto; min-width: 70px; display: inline-block; margin: 2px auto;">Edit</button>
-             <button class="delete-btn" onclick="event.stopPropagation(); deleteWorkout('${workoutName.replace(/'/g, "\\'")}')" style="background: #f87171; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; margin-top: 4px;">Delete</button>
+             <div class="tile-name">${escapeHtmlAttr(workout.name)}</div>
+             <div class="tile-meta">${escapeHtmlAttr(workoutLastSetText(workout))}</div>
+             <button class="primary tile-action open-btn" type="button">Log set</button>
            `;
+           mobileWorkoutBtn.querySelector('.edit-btn').addEventListener('click', (e) => { e.stopPropagation(); showMobileAddWorkoutModal(workoutName); });
+           mobileWorkoutBtn.querySelector('.open-btn').addEventListener('click', (e) => { e.stopPropagation(); showMobileWorkoutEntryModal(workoutName); });
            
            // Handle clicks with double-tap detection (works on both desktop and mobile)
            mobileWorkoutBtn.addEventListener('click', (e) => {
@@ -3965,6 +3768,11 @@
            mobileWorkoutMenu.appendChild(mobileWorkoutBtn);
          });
        }
+     }
+
+     function workoutLastSetText(workout) {
+       const last = workout && workout.lastEntry;
+       return last && last.weight && last.reps ? `Last: ${last.weight} lb × ${last.reps}` : 'No sets yet';
      }
 
      function deleteWorkout(workoutName) {
@@ -3996,7 +3804,9 @@
          saveUserData();
          updateWorkoutMenu();
          updateCharts();
+         return true;
        }
+       return false;
      }
 
      function filterWorkout(workoutName) {
@@ -4015,10 +3825,10 @@
        if (customFoodsArray.length === 0) {
          // Show empty state message
          menuGrid.innerHTML = `
-           <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: var(--muted);">
-             <div style="font-size: 48px; margin-bottom: 16px;">🍽️</div>
-             <div style="font-size: 16px; margin-bottom: 8px;">You have no recorded food items</div>
-             <div style="font-size: 14px;">Add some below!</div>
+           <div class="menu-empty">
+             <div class="menu-empty-icon">🍽️</div>
+             <strong>No foods yet</strong>
+             <div>Add the foods you eat often, then log them in one tap.</div>
            </div>
          `;
        } else {
@@ -4027,10 +3837,10 @@
            customFoodsArray.forEach(food => {
            menuHTML += `
              <div class="menu-tile" id="mobileOpenCustom_${food.name.replace(/\s+/g, '_')}">
+               <button class="tile-corner delete-btn food-delete-btn" type="button" data-food-name="${escapeHtmlAttr(food.name)}" aria-label="Delete ${escapeHtmlAttr(food.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
                ${renderMenuIcon(food, '🍽️')}
-               <div>${food.name}</div>
-               <div style="font-size:12px;color:var(--muted);">${food.calories} kcal / serving</div>
-               <button class="delete-btn food-delete-btn" data-food-name="${escapeHtmlAttr(food.name)}" style="background: #f87171; color: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 12px; margin-top: 4px;">Delete</button>
+               <div class="tile-name">${escapeHtmlAttr(food.name)}</div>
+               <div class="tile-meta">${food.calories} kcal / serving</div>
              </div>
            `;
          });
@@ -4187,18 +3997,14 @@
 
          // ===== Theme Management =====
      function applyTheme(theme) {
+       // Colors live in the stylesheet; light mode is <html data-theme="light">.
        const root = document.documentElement;
-       if (theme === 'light') {
-         root.style.setProperty('--bg', '#ffffff');
-         root.style.setProperty('--card', '#f8f9fa');
-         root.style.setProperty('--muted', '#6c757d');
-         root.style.setProperty('--text', '#212529');
-       } else {
-         root.style.setProperty('--bg', '#0b0f14');
-         root.style.setProperty('--card', '#121821');
-         root.style.setProperty('--muted', '#8aa0b4');
-         root.style.setProperty('--text', '#e9f0f6');
-       }
+       ['--bg', '--card', '--muted', '--text'].forEach(p => root.style.removeProperty(p));
+       const light = theme === 'light';
+       if (light) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
+       const meta = document.querySelector('meta[name="theme-color"]');
+       if (meta) meta.setAttribute('content', light ? '#f2f4f8' : '#090c11');
+       if (typeof styleCharts === 'function') styleCharts();
      }
 
     // ===== BMR =====
@@ -4228,11 +4034,56 @@
          // BMR calculation is now handled automatically from user profile
 
          // ===== Charts =====
+     // Shared look for every chart: theme colors, short date labels (Nov 9), no slanted labels.
+     function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+     const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+     function shortAxisLabel(label) {
+       const s = String(label);
+       let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+       if (m) return SHORT_MONTHS[+m[2] - 1] + ' ' + (+m[3]);
+       m = s.match(/^(\d{4})-(\d{2})$/);
+       if (m) return SHORT_MONTHS[+m[2] - 1] + ' \u2019' + m[1].slice(2);
+       if (s.length > 10 && s.includes(' ')) {
+         const words = s.split(' '), half = Math.ceil(words.length / 2);
+         return [words.slice(0, half).join(' '), words.slice(half).join(' ')];
+       }
+       return s;
+     }
+     function styleCharts() {
+       // Looks only: never let a styling problem stop the rest of the app from starting.
+       try { applyChartLook(); } catch (e) { console.warn('Chart styling skipped:', e); }
+     }
+     function applyChartLook() {
+       if (typeof Chart === 'undefined') return;
+       const d = Chart.defaults;
+       d.font.family = cssVar('--font') || 'system-ui, sans-serif';
+       d.font.size = 11;
+       d.color = cssVar('--muted') || '#93a2b6';
+       d.borderColor = cssVar('--chart-grid') || 'rgba(255,255,255,.06)';
+       d.plugins.legend.labels.usePointStyle = true;
+       d.plugins.legend.labels.boxWidth = 8;
+       d.plugins.legend.labels.boxHeight = 8;
+       d.plugins.tooltip.padding = 10;
+       d.plugins.tooltip.cornerRadius = 10;
+       d.elements.line.borderWidth = 2.5;
+       d.elements.bar.borderRadius = 8;
+       if (d.scales && d.scales.category) {
+         const x = d.scales.category;
+         x.grid = Object.assign({}, x.grid, { display: false });
+         x.ticks = x.ticks || {};
+         x.ticks.maxRotation = 0;
+         x.ticks.autoSkipPadding = 14;
+         x.ticks.callback = function (value) { return shortAxisLabel(this.getLabelForValue(value)); };
+       }
+       if (typeof Chart.instances === 'object') Object.values(Chart.instances).forEach(c => { try { c.update('none'); } catch (e) {} });
+     }
+     styleCharts();
+
      let totalCtx=document.getElementById('totalChart').getContext('2d');
      let totalChart=new Chart(totalCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Calorie Deficit',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Calorie Deficit',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
@@ -4242,7 +4093,7 @@
      let mobileTotalChart=new Chart(mobileTotalCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Calorie Deficit',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Calorie Deficit',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
@@ -4251,8 +4102,8 @@
      let weightChart=new Chart(weightCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Actual Weight',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius:6,pointHoverRadius:9},
-         {label:'Projected Weight',data:[],borderColor:'#60a5fa',borderDash:[5,5],fill:false,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Actual Weight',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6},
+         {label:'Projected Weight',data:[],borderColor:'#60a5fa',borderDash:[5,5],fill:false,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:false,ticks:{callback:function(value){return value.toFixed(1)}}}}}
      });
@@ -4261,8 +4112,8 @@
      let mobileWeightChart=new Chart(mobileWeightCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Actual Weight',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius:6,pointHoverRadius:9},
-         {label:'Projected Weight',data:[],borderColor:'#60a5fa',borderDash:[5,5],fill:false,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Actual Weight',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6},
+         {label:'Projected Weight',data:[],borderColor:'#60a5fa',borderDash:[5,5],fill:false,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:false,ticks:{callback:function(value){return value.toFixed(1)}}}}}
      });
@@ -4271,7 +4122,7 @@
      let workoutChart=new Chart(workoutCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Workout Calories',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Workout Calories',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
@@ -4290,7 +4141,7 @@
      let mobileWorkoutChart=new Chart(mobileWorkoutCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Workout Calories',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Workout Calories',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
@@ -4300,7 +4151,7 @@
      let mobileFoodChart=new Chart(mobileFoodCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Food Calories',data:[],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Food Calories',data:[],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
@@ -4310,7 +4161,7 @@
      let desktopFoodChart=new Chart(desktopFoodCtx,{
        type:'line',
        data:{labels:[],datasets:[
-         {label:'Food Calories',data:[],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.3)',fill:true,tension:0.25,pointRadius:6,pointHoverRadius:9}
+         {label:'Food Calories',data:[],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
        ]},
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
@@ -4466,6 +4317,10 @@
        currentSlideElement.style.display = 'flex';
        currentSlideElement.classList.add('active');
        currentIndicator.classList.add('active');
+       const tabTitle = document.getElementById('mobileTitle');
+       if (tabTitle) tabTitle.textContent = ['Activity', 'Nutrition', 'Profile'][slideIndex] || 'Smart Calorie Tracker';
+       document.querySelectorAll('.mobile-indicator').forEach((el, i) => el.setAttribute('aria-selected', i === slideIndex ? 'true' : 'false'));
+       if (slideIndex === 2) updateProfileCard();
 
        // Set previous slide for swipe animation
        const prevIndex = slideIndex === 0 ? totalSlides - 1 : slideIndex - 1;
@@ -4630,6 +4485,9 @@
 
      // Keyboard shortcut handler
      function handleKeyboardShortcuts(e) {
+       const tag = (e.target && e.target.tagName) || '';
+       if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
+       if (document.querySelector('.modal-overlay:not(.hidden)')) return;
        // Arrow keys for navigation
        if (e.key === 'ArrowLeft') {
          e.preventDefault();
@@ -5416,8 +5274,8 @@
                backgroundColor: 'rgba(59,130,246,.3)',
                fill: true,
                tension: 0.25,
-               pointRadius: 6,
-               pointHoverRadius: 9
+               pointRadius: 2.5,
+               pointHoverRadius: 6
              };
              weightLiftedChart = ensureChartType(weightLiftedChart, 'line');
              weightLiftedChart.data.labels = filteredLabels;
@@ -5539,7 +5397,7 @@
 
     // ===== Treadmill =====
     let tctx=document.getElementById('tchart').getContext('2d');
-    let tchart=new Chart(tctx,{type:'line',data:{labels:[],datasets:[{label:'Calories Burned',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius:6,pointHoverRadius:9}]},options:{scales:{y:{beginAtZero:true}}}});
+    let tchart=new Chart(tctx,{type:'line',data:{labels:[],datasets:[{label:'Calories Burned',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}]},options:{scales:{y:{beginAtZero:true}}}});
 
          function treadmillInputs(){
        return {w:getMostRecentWeight(),s:+tspeed.value,g:+tgrade.value,m:+tdur.value};
@@ -5697,7 +5555,7 @@
 
     // ===== Stairs =====
     let sctx=document.getElementById('schart').getContext('2d');
-    let schart=new Chart(sctx,{type:'line',data:{labels:[],datasets:[{label:'Calories Burned',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius:6,pointHoverRadius:9}]},options:{scales:{y:{beginAtZero:true}}}});
+    let schart=new Chart(sctx,{type:'line',data:{labels:[],datasets:[{label:'Calories Burned',data:[],borderColor:'#6ee7b7',fill:false,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}]},options:{scales:{y:{beginAtZero:true}}}});
 
     sintensity.addEventListener('change',()=>{
       const isCustom = sintensity.value==='custom';
@@ -5983,8 +5841,8 @@
            backgroundColor: 'rgba(110,231,183,.3)',
            fill: true,
            tension: 0.25,
-           pointRadius: 6,
-           pointHoverRadius: 9
+           pointRadius: 2.5,
+           pointHoverRadius: 6
          }];
          document.getElementById('toggleFat').textContent = 'Show More';
        } else {
@@ -5997,8 +5855,8 @@
              backgroundColor: 'rgba(110,231,183,.3)',
              fill: true,
              tension: 0.25,
-             pointRadius: 6,
-             pointHoverRadius: 9
+             pointRadius: 2.5,
+             pointHoverRadius: 6
            },
            {
              label: 'Calories Eaten',
@@ -6007,8 +5865,8 @@
              backgroundColor: 'rgba(245,158,11,.3)',
              fill: true,
              tension: 0.25,
-             pointRadius: 6,
-             pointHoverRadius: 9
+             pointRadius: 2.5,
+             pointHoverRadius: 6
            }
          ];
          document.getElementById('toggleFat').textContent = 'Show Deficit';
@@ -6028,8 +5886,8 @@
            backgroundColor: 'rgba(110,231,183,.3)',
            fill: true,
            tension: 0.25,
-           pointRadius: 6,
-           pointHoverRadius: 9
+           pointRadius: 2.5,
+           pointHoverRadius: 6
          }];
          document.getElementById('mobileToggleFat').textContent = 'Show More';
        } else {
@@ -6042,8 +5900,8 @@
              backgroundColor: 'rgba(110,231,183,.3)',
              fill: true,
              tension: 0.25,
-             pointRadius: 6,
-             pointHoverRadius: 9
+             pointRadius: 2.5,
+             pointHoverRadius: 6
            },
            {
              label: 'Calories Eaten',
@@ -6052,8 +5910,8 @@
              backgroundColor: 'rgba(245,158,11,.3)',
              fill: true,
              tension: 0.25,
-             pointRadius: 6,
-             pointHoverRadius: 9
+             pointRadius: 2.5,
+             pointHoverRadius: 6
            }
          ];
          document.getElementById('mobileToggleFat').textContent = 'Show Deficit';
@@ -6099,8 +5957,8 @@
            backgroundColor: 'rgba(245,158,11,.3)',
            fill: true,
            tension: 0.25,
-           pointRadius: 6,
-           pointHoverRadius: 9
+           pointRadius: 2.5,
+           pointHoverRadius: 6
          }];
          document.getElementById('mobileToggleFoodDetail').textContent = 'Show More';
        } else {
@@ -6133,8 +5991,8 @@
              backgroundColor: colors[index % colors.length] + '40',
              fill: false,
              tension: 0.25,
-             pointRadius: 6,
-             pointHoverRadius: 9
+             pointRadius: 2.5,
+             pointHoverRadius: 6
            });
          });
          
@@ -6665,7 +6523,7 @@
        }
        
        const icon = pickEmoji(name);
-       const imageUrl = document.getElementById('mobileCustomFoodImageUrl').value.trim();
+       const imageUrl = imageFieldValue('mobileCustomFoodImageUrl');
        customFoods[name] = {
          name: name,
          calories: calories,
@@ -6678,7 +6536,9 @@
        
        document.getElementById('mobileCustomFoodResult').innerHTML = `<div class='math'>Added: ${name} (${calories} kcal / serving)</div>`;
        
-       setTimeout(() => {
+       const closingSheet = document.getElementById('mobileCustomFoodModal');
+       clearTimeout(closingSheet._closeTimer);
+       closingSheet._closeTimer = setTimeout(() => {
          hideMobileCustomFoodModal();
        }, 1200);
      });
@@ -6746,7 +6606,7 @@
        const modal = document.getElementById('addWorkoutModal');
        const originalName = modal.dataset.originalName;
        const icon = pickWorkoutEmoji(name);
-       const imageUrl = document.getElementById('workoutImageUrl').value.trim();
+       const imageUrl = imageFieldValue('workoutImageUrl');
        
        if (originalName) {
          if (!renameWorkoutType(originalName, name, icon, imageUrl)) {
@@ -6768,7 +6628,9 @@
        updateWorkoutMenu();
        updateCharts();
        
-       setTimeout(() => {
+       const closingSheet = document.getElementById('addWorkoutModal');
+       clearTimeout(closingSheet._closeTimer);
+       closingSheet._closeTimer = setTimeout(() => {
          hideAddWorkoutModal();
        }, 1200);
      });
@@ -6833,7 +6695,7 @@
        const modal = document.getElementById('mobileAddWorkoutModal');
        const originalName = modal.dataset.originalName;
        const icon = pickWorkoutEmoji(name);
-       const imageUrl = document.getElementById('mobileWorkoutImageUrl').value.trim();
+       const imageUrl = imageFieldValue('mobileWorkoutImageUrl');
        
        if (originalName) {
          if (!renameWorkoutType(originalName, name, icon, imageUrl)) {
@@ -6855,7 +6717,9 @@
        updateWorkoutMenu();
        updateCharts();
        
-       setTimeout(() => {
+       const closingSheet = document.getElementById('mobileAddWorkoutModal');
+       clearTimeout(closingSheet._closeTimer);
+       closingSheet._closeTimer = setTimeout(() => {
          hideMobileAddWorkoutModal();
        }, 1200);
      });
@@ -6956,6 +6820,46 @@
        }
      });
      
+     // Picture pickers (upload a photo or paste a link)
+     const nameEmoji = (inputId, pick, fallback) => () => { const v = document.getElementById(inputId).value.trim(); return v ? pick(v) : fallback; };
+     setupImagePicker('mobileWorkoutImageUrl', nameEmoji('mobileWorkoutName', pickWorkoutEmoji, '🏋️'), updateMobileWorkoutIcon);
+     setupImagePicker('workoutImageUrl', nameEmoji('workoutName', pickWorkoutEmoji, '🏋️'), updateWorkoutIcon);
+     setupImagePicker('mobileCustomFoodImageUrl', nameEmoji('mobileCustomFoodName', pickEmoji, '🍽️'), updateCustomFoodIcon);
+     document.getElementById('mobileWorkoutName').addEventListener('input', () => refreshImagePicker('mobileWorkoutImageUrl'));
+     document.getElementById('workoutName').addEventListener('input', () => refreshImagePicker('workoutImageUrl'));
+     document.getElementById('mobileCustomFoodName').addEventListener('input', () => refreshImagePicker('mobileCustomFoodImageUrl'));
+
+     // Delete a workout from its edit dialog
+     document.getElementById('mobileDeleteWorkoutBtn').addEventListener('click', () => {
+       const name = document.getElementById('mobileAddWorkoutModal').dataset.originalName;
+       if (name && deleteWorkout(name)) hideMobileAddWorkoutModal();
+     });
+     document.getElementById('deleteWorkoutBtn').addEventListener('click', () => {
+       const name = document.getElementById('addWorkoutModal').dataset.originalName;
+       if (name && deleteWorkout(name)) hideAddWorkoutModal();
+     });
+
+     // Sheets: tap outside or press Escape to close (not sign-in or first-run profile)
+     (function setupSheetDismiss() {
+       const KEEP_OPEN = new Set(['authModal', 'profileModal']);
+       const closeButtonOf = (overlay) => overlay.querySelector('.user-actions button.ghost');
+       document.addEventListener('click', (e) => {
+         const overlay = e.target;
+         if (!overlay || !overlay.classList || !overlay.classList.contains('modal-overlay') || KEEP_OPEN.has(overlay.id)) return;
+         const btn = closeButtonOf(overlay);
+         if (btn) btn.click();
+       });
+       document.addEventListener('keydown', (e) => {
+         if (e.key !== 'Escape') return;
+         const open = [...document.querySelectorAll('.modal-overlay:not(.hidden)')].filter(o => !KEEP_OPEN.has(o.id)).pop();
+         const btn = open && closeButtonOf(open);
+         if (btn) btn.click();
+       });
+       document.querySelectorAll('.mobile-indicator').forEach(el => el.addEventListener('keydown', (e) => {
+         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+       }));
+     })();
+
      // Input event listeners for emoji matching
      document.getElementById('workoutName').addEventListener('input', updateWorkoutIcon);
      document.getElementById('mobileWorkoutName').addEventListener('input', updateMobileWorkoutIcon);

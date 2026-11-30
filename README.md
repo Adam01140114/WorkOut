@@ -7,6 +7,10 @@ Live at https://adam01140114.github.io/WorkOut/ (GitHub Pages, `main` branch). T
 
 - Sign-in: Firebase Auth, email and password.
 - Data: Firestore. `users/{uid}` holds the profile; `users/{uid}/progress/data` holds workouts, food, weight and streaks.
+- Pictures for workouts and foods: paste a link, or upload a photo from Files/Photos. Uploads are cropped on the
+  device to a 256px square JPEG (about 20 KB) and saved one per document at `users/{uid}/images/{id}`; the workout
+  or food stores `imageUrl: "img:<id>"`. They are kept out of the progress document so it stays far from
+  Firestore's 1 MB limit. Replaced or deleted pictures are removed on the next save.
 - Today's Goal (workout entry screen): total reps for that exercise on the chosen day, 100 by default.
   Custom goals are saved per exercise as `workoutRepGoals` in `users/{uid}/progress/data`. Until Nov 29, 2026
   the goal was weight x reps volume, saved as `workoutGoals`. That field is no longer read and is dropped on the next save.
@@ -18,10 +22,19 @@ Deploy rule changes (Firebase CLI logged in with access to the project):
 
     firebase deploy --only firestore:rules --project workout-b4051
 
+## Design
+
+Phone first (the phone layout applies at 768px wide and below): a bottom tab bar (Activity, Nutrition, Profile;
+swiping still works), dialogs as bottom sheets (tap outside or Escape closes them), 16px+ text fields so iOS
+doesn't zoom, 40px+ touch targets, and safe-area padding for the notch and home bar. Colors are CSS variables at
+the top of the stylesheet; Settings > Theme switches to light mode with `<html data-theme="light">`. Charts share
+one look from `applyChartLook()` (theme colors, short dates like "Nov 9"). Chart.js is pinned to 4.6.2.
+
 ## Tests
 
     node test/rules-test.js       # checks firestore.rules with Google's rules test API (no real data touched)
     node test/app-auth-test.js    # headless Chrome sign-in flow with Firebase stubbed (needs playwright-core)
+    node test/ui-test.js          # phone UI: photo upload, edit/delete, tabs, sheets, no overflow at 320-430px (needs playwright-core)
     node test/goal-test.js        # Today's Goal on the workout entry screen: reps, 100-rep default (needs playwright-core)
 
 Run both before deploying rule or sign-in changes.

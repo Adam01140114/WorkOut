@@ -3,6 +3,7 @@ rules_version = '2';
 // Each signed-in person can read and write only their own data:
 //   users/{uid}                 profile (age, height, weight, BMR, settings)
 //   users/{uid}/progress/data   logged workouts, food, weight, streaks
+//   users/{uid}/images/{id}     uploaded workout/food photos (256px JPEG data URLs)
 // Everything else is closed. These rules never expire.
 // Deploy: firebase deploy --only firestore:rules --project workout-b4051
 // Test:   node test/rules-test.js

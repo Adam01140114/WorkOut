@@ -22,6 +22,14 @@ const cases = [
   ['ALLOW', me,   'get',    `${DOCS}/users/alice/progress/data`],
   ['ALLOW', me,   'create', `${DOCS}/users/alice/progress/data`],
   ['ALLOW', me,   'update', `${DOCS}/users/alice/progress/data`],
+  // Uploaded pictures (users/{uid}/images/{id}): yours only.
+  ['ALLOW', me,   'get',    `${DOCS}/users/alice/images/img_1`],
+  ['ALLOW', me,   'list',   `${DOCS}/users/alice/images`],
+  ['ALLOW', me,   'create', `${DOCS}/users/alice/images/img_1`],
+  ['ALLOW', me,   'delete', `${DOCS}/users/alice/images/img_1`],
+  ['DENY',  me,   'get',    `${DOCS}/users/bob/images/img_1`],
+  ['DENY',  me,   'list',   `${DOCS}/users/bob/images`],
+  ['DENY',  null, 'get',    `${DOCS}/users/alice/images/img_1`],
   // Someone else's data: never.
   ['DENY',  me,   'get',    `${DOCS}/users/bob`],
   ['DENY',  me,   'update', `${DOCS}/users/bob`],
