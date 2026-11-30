@@ -166,6 +166,37 @@
     .weight-projection-badge .proj-label{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
     .weight-projection-badge .proj-value{font-weight:750;color:var(--accent-strong);font-size:18px;letter-spacing:-.01em}
 
+    /* ---------- Calorie deficit ---------- */
+    :root{--c-maint:rgba(96,165,250,.42);--c-cardio:#60a5fa;--c-under:#34d399;--c-over:#f87171;--c-none:rgba(148,163,184,.22)}
+    :root[data-theme="light"]{--c-maint:rgba(59,130,246,.32);--c-cardio:#3b82f6;--c-under:#10b981;--c-over:#ef4444;--c-none:rgba(100,116,139,.2)}
+    .seg{display:flex;gap:3px;padding:3px;margin:0 0 14px;border-radius:14px;background:var(--surface-3)}
+    .seg-btn{flex:1;min-height:40px;margin:0;padding:6px 8px;border-radius:11px;background:transparent;color:var(--muted);font-size:14px;font-weight:650;box-shadow:none}
+    .seg-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+    :root[data-theme="light"] .seg-btn.active{box-shadow:0 1px 3px rgba(15,23,42,.12)}
+    .deficit-today{margin:0 0 14px;padding:12px 14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--border)}
+    .deficit-today .rc-title{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    .rc-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;font-size:15px;font-variant-numeric:tabular-nums}
+    .rc-row .rc-lbl{color:var(--muted);display:flex;align-items:center;gap:8px}
+    .rc-row .rc-val{font-weight:650}
+    .rc-total{margin-top:6px;padding-top:9px;border-top:1px solid var(--border-strong);font-size:17px}
+    .rc-total .rc-lbl{color:var(--text);font-weight:700}
+    .rc-total .rc-val{font-size:22px;font-weight:800;letter-spacing:-.01em}
+    .deficit-good .rc-val,.deficit-good .sum-big{color:var(--c-under)}
+    .deficit-bad .rc-val,.deficit-bad .sum-big{color:var(--c-over)}
+    .rc-note{margin-top:6px;font-size:13px;color:var(--muted)}
+    .sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+    .sw-maint{background:var(--c-maint)} .sw-cardio{background:var(--c-cardio)} .sw-under{background:var(--c-under)}
+    .sw-over{background:var(--c-over)} .sw-none{background:var(--c-none)}
+    .deficit-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 4px;font-size:12px;color:var(--muted)}
+    .deficit-legend span{display:inline-flex;align-items:center;gap:6px}
+    .deficit-summary{margin-top:12px;padding:12px 14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--border)}
+    .deficit-summary .sum-range{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+    .deficit-summary .sum-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
+    .deficit-summary .sum-big{font-size:24px;font-weight:800;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+    .deficit-summary .sum-sub{font-size:14px;color:var(--muted)}
+    .deficit-summary .sum-days{margin-top:4px;font-size:13px;color:var(--muted)}
+    .desktop-container .deficit-card .seg{max-width:360px;margin-top:12px}
+
     /* ---------- Tile grids (workouts, foods, cardio) ---------- */
     .menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .menu-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;
@@ -537,12 +568,25 @@
              </div>
            </section>
 
-           <section class="m-card">
+           <section class="m-card deficit-card">
              <div class="m-card-head">
-               <div><h2>Total Calorie Deficit</h2></div>
-               <button class="chip ghost" id="mobileToggleFat">Show More</button>
+               <div><h2>Calorie Deficit</h2><p class="chart-subtitle">What you burned vs. what you ate</p></div>
              </div>
+             <div class="seg" role="group" aria-label="Time range" data-deficit-range>
+               <button type="button" class="seg-btn" data-range="7">7 days</button>
+               <button type="button" class="seg-btn" data-range="30">30 days</button>
+               <button type="button" class="seg-btn" data-range="all">All</button>
+             </div>
+             <div class="deficit-today" id="mobileDeficitToday" aria-live="polite"></div>
              <canvas id="mobileTotalChart" height="200"></canvas>
+             <div class="deficit-legend" aria-hidden="true">
+               <span><i class="sw sw-maint"></i>Maintenance</span>
+               <span><i class="sw sw-cardio"></i>Cardio</span>
+               <span><i class="sw sw-under"></i>Eaten (under)</span>
+               <span><i class="sw sw-over"></i>Eaten (over)</span>
+               <span><i class="sw sw-none"></i>No food logged</span>
+             </div>
+             <div class="deficit-summary" id="mobileDeficitSummary" aria-live="polite"></div>
              <div class="m-card-actions">
                <button class="ghost" id="mobileAddCaloriesBtn">Add calories</button>
              </div>
@@ -1347,10 +1391,26 @@
         <button class="primary" id="desktopShowFoods">Show Foods</button>
 
         <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1);">
-          <h2>Total Calorie Deficit</h2>
-          <canvas id="totalChart" width="780" height="300"></canvas>
-          <button class="ghost" id="toggleFat">Show More</button>
+          <div class="deficit-card">
+          <h2>Calorie Deficit</h2>
+          <p class="chart-subtitle">What you burned vs. what you ate</p>
+             <div class="seg" role="group" aria-label="Time range" data-deficit-range>
+               <button type="button" class="seg-btn" data-range="7">7 days</button>
+               <button type="button" class="seg-btn" data-range="30">30 days</button>
+               <button type="button" class="seg-btn" data-range="all">All</button>
+             </div>
+             <div class="deficit-today" id="deficitToday" aria-live="polite"></div>
+             <canvas id="totalChart" width="780" height="300"></canvas>
+             <div class="deficit-legend" aria-hidden="true">
+               <span><i class="sw sw-maint"></i>Maintenance</span>
+               <span><i class="sw sw-cardio"></i>Cardio</span>
+               <span><i class="sw sw-under"></i>Eaten (under)</span>
+               <span><i class="sw sw-over"></i>Eaten (over)</span>
+               <span><i class="sw sw-none"></i>No food logged</span>
+             </div>
+             <div class="deficit-summary" id="deficitSummary" aria-live="polite"></div>
           <button class="primary" id="addCaloriesBtn">Add Calories</button>
+          </div>
         </div>
       </section>
 
@@ -4075,28 +4135,198 @@
          x.ticks.autoSkipPadding = 14;
          x.ticks.callback = function (value) { return shortAxisLabel(this.getLabelForValue(value)); };
        }
+       if (typeof readDeficitColors === 'function') { try { readDeficitColors(); } catch (e) {} }
        if (typeof Chart.instances === 'object') Object.values(Chart.instances).forEach(c => { try { c.update('none'); } catch (e) {} });
      }
      styleCharts();
 
-     let totalCtx=document.getElementById('totalChart').getContext('2d');
-     let totalChart=new Chart(totalCtx,{
-       type:'line',
-       data:{labels:[],datasets:[
-         {label:'Calorie Deficit',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
-       ]},
-       options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
-     });
+     // ===== Calorie deficit: (maintenance + cardio) − eaten =====
+     // Maintenance = BMR, what your body burns just being alive. basalByDate only has days the app was
+     // opened, so other days use the nearest recorded BMR (the latest one before that day, else the first
+     // one after), then the profile's BMR. Cardio = activityByDate (logged cardio + "Add calories").
+     // Days with no food logged are shown gray and left out of the totals (eating 0 isn't a real deficit).
+     const KCAL_PER_LB = 3500;
+     let deficitRange = '7';
+     try { deficitRange = localStorage.getItem('deficitRange') || '7'; } catch (e) {}
+     if (!['7', '30', 'all'].includes(deficitRange)) deficitRange = '7';
+     let deficitColors = {};
+     function readDeficitColors() {
+       deficitColors = { maint: cssVar('--c-maint'), cardio: cssVar('--c-cardio'), under: cssVar('--c-under'),
+                         over: cssVar('--c-over'), none: cssVar('--c-none') };
+     }
+     const fmtKcal = (n) => Math.round(Math.abs(n)).toLocaleString();
+     function makeMaintenanceLookup() {
+       const known = Object.keys(basalByDate || {}).filter(k => Number(basalByDate[k]) > 0).sort();
+       const fallback = Math.round((userProfile && userProfile.bmr) || bmr || 0);
+       return (d) => {
+         if (Number(basalByDate[d]) > 0) return Math.round(basalByDate[d]);
+         let best = null;
+         for (const k of known) { if (k <= d) best = k; else break; }
+         if (!best && known.length) best = known[0];
+         return best ? Math.round(basalByDate[best]) : fallback;
+       };
+     }
+     function deficitDay(d, maintenanceFor) {
+       const maintenance = maintenanceFor(d);
+       const cardio = Math.round(Number(activityByDate[d]) || 0);
+       const logged = !!(foodDataByDate && foodDataByDate[d] && Object.keys(foodDataByDate[d]).length);
+       const eaten = logged ? computeFoodCaloriesForDate(d) : 0;
+       const burned = maintenance + cardio;
+       return { date: d, label: d, maintenance, cardio, burned, eaten, logged, deficit: burned - eaten, days: 1, loggedDays: logged ? 1 : 0 };
+     }
+     function deficitRangeDates() {
+       const today = new Date();
+       if (deficitRange === 'all') return getAllDates().filter(d => d <= todayStr());
+       const n = Number(deficitRange);
+       const out = [];
+       for (let i = n - 1; i >= 0; i--) { const x = new Date(today); x.setDate(today.getDate() - i); out.push(dateToLocalString(x)); }
+       return out;
+     }
+     function weekStartOf(d) {
+       const [y, m, day] = d.split('-').map(Number);
+       const x = new Date(y, m - 1, day);
+       x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); // Monday
+       return dateToLocalString(x);
+     }
+     function bucketDeficitRows(rows) {
+       // "All" with a long history: one bar per week (or per month/year if that's the chosen timescale)
+       let scale = defaultTimescale !== 'day' ? defaultTimescale : (rows.length > 60 ? 'week' : 'day');
+       if (scale === 'day') return rows;
+       const keyOf = (d) => scale === 'week' ? weekStartOf(d) : scale === 'month' ? d.slice(0, 7) : d.slice(0, 4);
+       const buckets = new Map();
+       rows.forEach(r => {
+         const k = keyOf(r.date);
+         if (!buckets.has(k)) buckets.set(k, []);
+         buckets.get(k).push(r);
+       });
+       return [...buckets.entries()].map(([k, list]) => {
+         const counted = list.some(r => r.logged) ? list.filter(r => r.logged) : list;
+         const sum = (f) => counted.reduce((s, r) => s + r[f], 0);
+         const loggedDays = list.filter(r => r.logged).length;
+         const maintenance = sum('maintenance'), cardio = sum('cardio'), eaten = sum('eaten');
+         return { date: k, label: k, bucket: scale, maintenance, cardio, burned: maintenance + cardio, eaten, logged: loggedDays > 0,
+                  deficit: maintenance + cardio - eaten, days: list.length, loggedDays };
+       });
+     }
+     function longDateLabel(row) {
+       const s = row.label;
+       const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+       if (m) {
+         const x = new Date(+m[1], +m[2] - 1, +m[3]);
+         const base = x.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+         return row.bucket === 'week' ? 'Week of ' + x.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : base;
+       }
+       return shortAxisLabel(s);
+     }
+     function makeDeficitChart(canvasId) {
+       const chart = new Chart(document.getElementById(canvasId).getContext('2d'), {
+         type: 'bar',
+         data: { labels: [], datasets: [
+           { label: 'Maintenance', data: [], stack: 'burned', borderSkipped: 'start',
+             backgroundColor: (c) => { const r = (c.chart.$rows || [])[c.dataIndex]; return r && !r.logged ? deficitColors.none : deficitColors.maint; },
+             borderRadius: (c) => { const r = (c.chart.$rows || [])[c.dataIndex]; return r && r.cardio > 0 ? 0 : 6; } },
+           { label: 'Cardio', data: [], stack: 'burned', borderSkipped: 'start', borderRadius: 6,
+             backgroundColor: (c) => { const r = (c.chart.$rows || [])[c.dataIndex]; return r && !r.logged ? deficitColors.none : deficitColors.cardio; } },
+           { label: 'Eaten', data: [], stack: 'eaten', borderSkipped: 'start', borderRadius: 6,
+             backgroundColor: (c) => { const r = (c.chart.$rows || [])[c.dataIndex]; return r && r.eaten > r.burned ? deficitColors.over : deficitColors.under; } },
+         ] },
+         options: {
+           responsive: true,
+           interaction: { mode: 'index', intersect: false },
+           datasets: { bar: { categoryPercentage: 0.78, barPercentage: 0.92, maxBarThickness: 26 } },
+           plugins: {
+             legend: { display: false },
+             tooltip: { callbacks: {
+               title: (items) => { const r = items.length && items[0].chart.$rows[items[0].dataIndex]; return r ? longDateLabel(r) : ''; },
+               label: (item) => {
+                 const r = item.chart.$rows[item.dataIndex];
+                 if (item.dataset.stack === 'eaten') return r.logged ? `Eaten: ${fmtKcal(r.eaten)} kcal` : 'Eaten: no food logged';
+                 if (item.dataset.label === 'Cardio' && !r.cardio) return null;
+                 return `${item.dataset.label}: ${fmtKcal(item.raw)} kcal`;
+               },
+               footer: (items) => {
+                 const r = items.length && items[0].chart.$rows[items[0].dataIndex];
+                 if (!r || !r.logged) return '';
+                 return r.deficit >= 0 ? `Deficit: ${fmtKcal(r.deficit)} kcal ✓` : `Over by ${fmtKcal(r.deficit)} kcal`;
+               },
+             } },
+           },
+           scales: {
+             x: { stacked: true },
+             y: { stacked: true, beginAtZero: true, ticks: { callback: (v) => v >= 1000 ? (v / 1000) + 'k' : v } },
+           },
+         },
+       });
+       return chart;
+     }
+     let totalChart = makeDeficitChart('totalChart');
+     let mobileTotalChart = makeDeficitChart('mobileTotalChart');
 
-     // Mobile Charts
-     let mobileTotalCtx=document.getElementById('mobileTotalChart').getContext('2d');
-     let mobileTotalChart=new Chart(mobileTotalCtx,{
-       type:'line',
-       data:{labels:[],datasets:[
-         {label:'Calorie Deficit',data:[],borderColor:'#6ee7b7',backgroundColor:'rgba(110,231,183,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
-       ]},
-       options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
-     });
+     function renderDeficitToday(el, r) {
+       if (!el) return;
+       const row = (lbl, val, cls = '') => `<div class="rc-row ${cls}"><span class="rc-lbl">${lbl}</span><span class="rc-val">${val}</span></div>`;
+       let html = `<div class="rc-title">Today</div>`
+         + row('<i class="sw sw-maint"></i>Maintenance', fmtKcal(r.maintenance))
+         + row('<i class="sw sw-cardio"></i>Cardio', '+' + fmtKcal(r.cardio))
+         + row(`<i class="sw ${r.logged ? (r.deficit >= 0 ? 'sw-under' : 'sw-over') : 'sw-none'}"></i>Eaten`, r.logged ? '−' + fmtKcal(r.eaten) : '—');
+       if (!r.logged) {
+         html += `<div class="rc-row rc-total deficit-good"><span class="rc-lbl">Room left today</span><span class="rc-val">${fmtKcal(r.burned)}</span></div>`
+              + `<div class="rc-note">No food logged yet today. Eat less than this to stay in a deficit.</div>`;
+       } else if (r.deficit >= 0) {
+         html += `<div class="rc-row rc-total deficit-good"><span class="rc-lbl">Deficit today ✓</span><span class="rc-val">${fmtKcal(r.deficit)}</span></div>`;
+       } else {
+         html += `<div class="rc-row rc-total deficit-bad"><span class="rc-lbl">Over today</span><span class="rc-val">${fmtKcal(r.deficit)}</span></div>`;
+       }
+       el.innerHTML = html;
+     }
+     function renderDeficitSummary(el, rows) {
+       if (!el) return;
+       const rangeName = deficitRange === 'all' ? 'All time' : `Last ${deficitRange} days`;
+       const logged = rows.filter(r => r.logged);
+       if (!logged.length) {
+         el.innerHTML = `<div class="sum-range">${rangeName}</div><div class="sum-days">No food logged in this period yet. Log your food to see your deficit.</div>`;
+         return;
+       }
+       const total = logged.reduce((s, r) => s + r.deficit, 0);
+       const under = logged.filter(r => r.deficit >= 0).length;
+       const lb = Math.abs(total) / KCAL_PER_LB;
+       const lbText = lb >= 0.1 ? `≈ ${lb.toFixed(1)} lb ${total >= 0 ? 'of fat' : 'gained'}` : '';
+       el.innerHTML = `<div class="sum-range">${rangeName}</div>
+         <div class="sum-line ${total >= 0 ? 'deficit-good' : 'deficit-bad'}">
+           <span class="sum-big">${fmtKcal(total)} kcal ${total >= 0 ? 'deficit' : 'over'}</span>
+           <span class="sum-sub">${lbText}</span>
+         </div>
+         <div class="sum-days">Under on ${under} of ${logged.length} logged day${logged.length === 1 ? '' : 's'}${rows.length > logged.length ? ` · ${rows.length - logged.length} day${rows.length - logged.length === 1 ? '' : 's'} with no food logged left out` : ''}</div>`;
+     }
+     function renderDeficit() {
+       readDeficitColors();
+       const maintenanceFor = makeMaintenanceLookup();
+       const dayRows = deficitRangeDates().map(d => deficitDay(d, maintenanceFor));
+       const chartRows = deficitRange === 'all' ? bucketDeficitRows(dayRows) : dayRows;
+       const today = deficitDay(todayStr(), maintenanceFor);
+       [totalChart, mobileTotalChart].forEach(chart => {
+         chart.$rows = chartRows;
+         chart.data.labels = chartRows.map(r => r.label);
+         chart.data.datasets[0].data = chartRows.map(r => r.maintenance);
+         chart.data.datasets[1].data = chartRows.map(r => r.cardio);
+         chart.data.datasets[2].data = chartRows.map(r => (r.logged ? r.eaten : null));
+         chart.update();
+       });
+       renderDeficitToday(document.getElementById('deficitToday'), today);
+       renderDeficitToday(document.getElementById('mobileDeficitToday'), today);
+       renderDeficitSummary(document.getElementById('deficitSummary'), dayRows);
+       renderDeficitSummary(document.getElementById('mobileDeficitSummary'), dayRows);
+       document.querySelectorAll('[data-deficit-range] .seg-btn').forEach(b => {
+         const on = b.dataset.range === deficitRange;
+         b.classList.toggle('active', on);
+         b.setAttribute('aria-pressed', on ? 'true' : 'false');
+       });
+     }
+     document.querySelectorAll('[data-deficit-range] .seg-btn').forEach(b => b.addEventListener('click', () => {
+       deficitRange = b.dataset.range;
+       try { localStorage.setItem('deficitRange', deficitRange); } catch (e) {}
+       renderDeficit();
+     }));
 
          let weightCtx=document.getElementById('weightChart').getContext('2d');
      let weightChart=new Chart(weightCtx,{
@@ -5210,27 +5440,8 @@
              });
            }
 
-           // ----- Total chart (desktop) -----
-           totalChart.data.labels = labels;
-           const isDetailed = totalChart.data.datasets.length > 1;
-           if (isDetailed) {
-             totalChart.data.datasets[0].data = burned;       // Calories Burned
-             totalChart.data.datasets[1].data = foodCalories; // Calories Eaten
-           } else {
-             totalChart.data.datasets[0].data = deficit;      // Calorie Deficit
-           }
-           totalChart.update();
-
-           // ----- Total chart (mobile) -----
-           mobileTotalChart.data.labels = labels;
-           const isMobileDetailed = mobileTotalChart.data.datasets.length > 1;
-           if (isMobileDetailed) {
-             mobileTotalChart.data.datasets[0].data = burned;
-             mobileTotalChart.data.datasets[1].data = foodCalories;
-           } else {
-             mobileTotalChart.data.datasets[0].data = deficit;
-           }
-           mobileTotalChart.update();
+           // ----- Calorie deficit (burned vs. eaten) -----
+           try { renderDeficit(); } catch (e) { console.error('Deficit chart failed:', e); }
 
            // ----- Workout charts ----- (workoutPerDay already computed above by timescale)
            // Filter to only show non-zero points on calories burnt graph
@@ -5829,95 +6040,7 @@
        showBtn.textContent='Hide Workouts';
      });
 
-         // ===== Show More Toggle =====
-     document.getElementById('toggleFat').addEventListener('click',()=>{
-       const isDetailed = totalChart.data.datasets.length > 1;
-       if (isDetailed) {
-         // Switch back to deficit view
-         totalChart.data.datasets = [{
-           label: 'Calorie Deficit',
-           data: [],
-           borderColor: '#6ee7b7',
-           backgroundColor: 'rgba(110,231,183,.3)',
-           fill: true,
-           tension: 0.25,
-           pointRadius: 2.5,
-           pointHoverRadius: 6
-         }];
-         document.getElementById('toggleFat').textContent = 'Show More';
-       } else {
-         // Switch to detailed view
-         totalChart.data.datasets = [
-           {
-             label: 'Calories Burned',
-             data: [],
-             borderColor: '#6ee7b7',
-             backgroundColor: 'rgba(110,231,183,.3)',
-             fill: true,
-             tension: 0.25,
-             pointRadius: 2.5,
-             pointHoverRadius: 6
-           },
-           {
-             label: 'Calories Eaten',
-             data: [],
-             borderColor: '#f59e0b',
-             backgroundColor: 'rgba(245,158,11,.3)',
-             fill: true,
-             tension: 0.25,
-             pointRadius: 2.5,
-             pointHoverRadius: 6
-           }
-         ];
-         document.getElementById('toggleFat').textContent = 'Show Deficit';
-       }
-       updateCharts();
-     });
-
      // Mobile show more toggles
-     document.getElementById('mobileToggleFat').addEventListener('click',()=>{
-       const isDetailed = mobileTotalChart.data.datasets.length > 1;
-       if (isDetailed) {
-         // Switch back to deficit view
-         mobileTotalChart.data.datasets = [{
-           label: 'Calorie Deficit',
-           data: [],
-           borderColor: '#6ee7b7',
-           backgroundColor: 'rgba(110,231,183,.3)',
-           fill: true,
-           tension: 0.25,
-           pointRadius: 2.5,
-           pointHoverRadius: 6
-         }];
-         document.getElementById('mobileToggleFat').textContent = 'Show More';
-       } else {
-         // Switch to detailed view
-         mobileTotalChart.data.datasets = [
-           {
-             label: 'Calories Burned',
-             data: [],
-             borderColor: '#6ee7b7',
-             backgroundColor: 'rgba(110,231,183,.3)',
-             fill: true,
-             tension: 0.25,
-             pointRadius: 2.5,
-             pointHoverRadius: 6
-           },
-           {
-             label: 'Calories Eaten',
-             data: [],
-             borderColor: '#f59e0b',
-             backgroundColor: 'rgba(245,158,11,.3)',
-             fill: true,
-             tension: 0.25,
-             pointRadius: 2.5,
-             pointHoverRadius: 6
-           }
-         ];
-         document.getElementById('mobileToggleFat').textContent = 'Show Deficit';
-       }
-       updateCharts();
-     });
 
      document.getElementById('mobileToggleWeightFat').addEventListener('click',()=>{
        const isFat=mobileWeightChart.options.scales.y.title?.text==='Fat Loss (lbs)';
