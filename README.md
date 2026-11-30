@@ -11,6 +11,10 @@ Live at https://adam01140114.github.io/WorkOut/ (GitHub Pages, `main` branch). T
   device to a 256px square JPEG (about 20 KB) and saved one per document at `users/{uid}/images/{id}`; the workout
   or food stores `imageUrl: "img:<id>"`. They are kept out of the progress document so it stays far from
   Firestore's 1 MB limit. Replaced or deleted pictures are removed on the next save.
+- Cardio workouts (Treadmill, Stair Master, Hiking, Mountain Biking, Elliptical) are built-in calculators. The pencil on
+  each tile renames it and sets its picture, like a lifting workout; only the changes are saved, as
+  `cardioCustom: { <key>: { name?, imageUrl? } }` in the progress document (keys and defaults in `CARDIO`).
+  "Restore original" removes the entry. The calculator's title keeps its wording around the new name.
 - Profile tab: age, height, weight, theme and chart grouping are shown and edited right on the screen (no Settings
   dialog on phones). Saving recomputes BMR (maintenance) through `saveProfileSettings()`, which the desktop Settings
   dialog uses too. Unsaved edits aren't overwritten when you switch tabs.
@@ -50,5 +54,6 @@ fails if the word "kcal" appears in `index.html`.
     node test/deficit-test.js     # Calorie Deficit: BMR fill-in, unlogged days left out, colors, totals, ranges (needs playwright-core)
     node test/profile-test.js     # Profile tab details: fill, edit, save (BMR), validation, theme, Settings sync (needs playwright-core)
     node test/goal-test.js        # Today's Goal on the workout entry screen: reps, 100-rep default (needs playwright-core)
+    node test/cardio-edit-test.js # cardio rename + photo, Restore original, desktop cardio menu (needs playwright-core)
 
 Run both before deploying rule or sign-in changes.

@@ -1332,6 +1332,41 @@
        </div>
      </div>
 
+     <!-- Edit Cardio Modal: name and picture of a built-in cardio workout (phone and desktop) -->
+     <div id="cardioEditModal" class="modal-overlay hidden">
+       <div class="modal">
+         <div class="modal-header">
+           <div class="modal-icon" id="cardioEditIcon">🏃‍♂️</div>
+           <div>
+             <h3 class="modal-title">Edit Cardio</h3>
+             <p class="modal-subtitle">Change the name or picture</p>
+           </div>
+         </div>
+         <div class="field">
+           <label class="label" for="cardioEditName">Name</label>
+           <input id="cardioEditName" type="text" maxlength="40" autocomplete="off" />
+         </div>
+         <div class="field">
+           <span class="label">Picture <span class="optional">(optional)</span></span>
+           <div class="image-picker">
+             <div class="image-picker-preview" id="cardioEditImagePreview" aria-hidden="true">🏃‍♂️</div>
+             <div class="image-picker-actions">
+               <label class="upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Upload photo</span><input type="file" accept="image/*" id="cardioEditImageFile" /></label>
+               <button type="button" class="link-btn hidden" id="cardioEditImageRemove">Remove</button>
+               <span class="image-picker-note" id="cardioEditImageNote" role="status"></span>
+             </div>
+           </div>
+           <input id="cardioEditImageUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Or paste an image link" aria-label="Image link" />
+         </div>
+         <div class="result" id="cardioEditResult" role="status"></div>
+         <div class="user-actions">
+           <button class="primary" id="cardioEditSave">Save Changes</button>
+           <button class="ghost" id="cardioEditCancel">Cancel</button>
+           <button class="link-btn hidden" type="button" id="cardioEditReset">Restore original name and picture</button>
+         </div>
+       </div>
+     </div>
+
      <!-- Mobile Workout Entry Modal -->
      <div id="mobileWorkoutEntryModal" class="modal-overlay hidden">
        <div class="modal">
@@ -1511,7 +1546,7 @@
        </section>
 
       <!-- Workouts Menu (hidden by default) -->
-      <section class="card hidden" id="workoutMenu">
+      <section class="card hidden" id="cardioMenu">
         <h2>Choose a Workout</h2>
         <div class="menu-grid">
           <div class="menu-tile" id="openTreadmill">
@@ -1738,7 +1773,8 @@
         'addWorkoutModal',
         'workoutEntryModal',
         'mobileAddWorkoutModal',
-        'mobileWorkoutEntryModal'
+        'mobileWorkoutEntryModal',
+        'cardioEditModal'
       ];
       ids.forEach(id => {
         const el = document.getElementById(id);
@@ -1832,6 +1868,7 @@
        mobileAddWorkoutModal.classList.add('hidden');
        const mobileWorkoutEntryModal = document.getElementById('mobileWorkoutEntryModal');
        mobileWorkoutEntryModal.classList.add('hidden');
+       document.getElementById('cardioEditModal').classList.add('hidden');
        
        document.getElementById('appContent').classList.add('hidden');
      }
@@ -2355,6 +2392,7 @@
        try {
          // Load user's progress data
          const progressDoc = await db.collection('users').doc(currentUser.uid).collection('progress').doc('data').get();
+         cardioCustom = {};
          if (progressDoc.exists) {
            const data = progressDoc.data();
            console.log('Loading user data from Firebase:', data);
@@ -2378,6 +2416,7 @@
            lastMountainBikingInputs = data.lastMountainBikingInputs || {duration: 45, intensity: '8', customMet: null};
            lastEllipticalInputs = data.lastEllipticalInputs || {duration: 30, calories: null};
            workoutRepGoals = data.workoutRepGoals || {};
+           cardioCustom = (data.cardioCustom && typeof data.cardioCustom === 'object') ? data.cardioCustom : {};
            
            // Apply custom titles
            applyCustomTitles();
@@ -2435,6 +2474,7 @@
 
          // Update food menu with custom foods
          updateFoodMenu();
+         renderCardio();
          
          // Apply current theme
          applyTheme(currentTheme);
@@ -2481,6 +2521,7 @@
              lastMountainBikingInputs,
              lastEllipticalInputs,
              workoutRepGoals,
+             cardioCustom,
            lastUpdated: new Date()
          });
          syncImageStore();
@@ -3561,7 +3602,7 @@
      }
      function referencedImageIds() {
        const ids = new Set();
-       [...Object.values(workoutTypes || {}), ...Object.values(customFoods || {})].forEach(item => {
+       [...Object.values(workoutTypes || {}), ...Object.values(customFoods || {}), ...Object.values(cardioCustom || {})].forEach(item => {
          if (item && typeof item.imageUrl === 'string' && item.imageUrl.startsWith(IMAGE_REF)) ids.add(item.imageUrl.slice(IMAGE_REF.length));
        });
        return ids;
@@ -3578,7 +3619,7 @@
          console.warn('Could not load pictures:', e);
        }
        imageRefsAtLastSync = referencedImageIds();
-       try { updateWorkoutMenu(); updateFoodMenu(); } catch (e) { console.warn(e); }
+       try { updateWorkoutMenu(); updateFoodMenu(); renderCardio(); } catch (e) { console.warn(e); }
      }
      async function syncImageStore() {
        // Save new uploads that are now in use; remove uploads that were replaced or whose item was deleted.
@@ -3715,7 +3756,7 @@
      }
 
      function setModalIcon(elementId, item, fallbackEmoji = '🏋️') {
-       const el = document.getElementById(elementId);
+       const el = typeof elementId === 'string' ? document.getElementById(elementId) : elementId;
        if (!el) return;
        const src = item && imageSrcFor(item.imageUrl);
        if (src) {
@@ -3926,6 +3967,123 @@
        }
      }
 
+     // ===== Cardio workouts: built-in calculators whose name and picture can be changed =====
+     // The calculators stay the same; cardioCustom only renames the tile, the calculator's title and its picture.
+     const CARDIO = {
+       treadmill:      { name: 'Treadmill',       icon: '🏃‍♂️', tiles: ['mobileOpenTreadmill', 'openTreadmill'],           modal: 'mobileTreadmillModal',      section: 'treadmillSection' },
+       stairs:         { name: 'Stair Master',    icon: '🧗', tiles: ['mobileOpenStairs', 'openStairs'],                 modal: 'mobileStairsModal',         section: 'stairSection' },
+       hiking:         { name: 'Hiking',          icon: '🥾', tiles: ['mobileOpenHiking'],                               modal: 'mobileHikingModal',         section: 'hikingSection' },
+       mountainBiking: { name: 'Mountain Biking', icon: '🚵', tiles: ['mobileOpenMountainBiking', 'openMountainBiking'], modal: 'mobileMountainBikingModal', section: 'mountainBikingSection' },
+       elliptical:     { name: 'Elliptical',      icon: '🤸', tiles: ['mobileOpenElliptical', 'openElliptical'],         modal: 'mobileEllipticalModal',     section: 'ellipticalSection' },
+     };
+     const PENCIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
+
+     function cardioItem(key) {
+       const def = CARDIO[key], c = (cardioCustom && cardioCustom[key]) || {};
+       const name = typeof c.name === 'string' && c.name.trim() ? c.name.trim() : def.name;
+       return { name, icon: def.icon, imageUrl: typeof c.imageUrl === 'string' && c.imageUrl ? c.imageUrl : null };
+     }
+
+     // Titles like "Treadmill Calories · ACSM Walking Equation" keep their wording around the new name.
+     function setCardioTitle(el, defaultName, name) {
+       if (!el) return;
+       if (el.dataset.titleTemplate === undefined) {
+         const text = el.textContent;
+         el.dataset.titleTemplate = text.includes(defaultName) ? text.replace(defaultName, '{name}') : '{name}';
+       }
+       el.textContent = el.dataset.titleTemplate.replace('{name}', () => name);
+     }
+
+     function renderCardio() {
+       Object.keys(CARDIO).forEach(key => {
+         const def = CARDIO[key], item = cardioItem(key);
+         def.tiles.forEach(id => {
+           const tile = document.getElementById(id);
+           if (!tile) return;
+           tile.innerHTML = `
+             <button class="tile-corner edit-btn" type="button" aria-label="Edit ${escapeHtmlAttr(item.name)}">${PENCIL_SVG}</button>
+             ${renderMenuIcon(item, def.icon)}
+             <div class="tile-name">${escapeHtmlAttr(item.name)}</div>`;
+           tile.querySelector('.edit-btn').addEventListener('click', (e) => { e.stopPropagation(); showCardioEditModal(key); });
+         });
+         const modal = document.getElementById(def.modal);
+         if (modal) {
+           setCardioTitle(modal.querySelector('.modal-title'), def.name, item.name);
+           setModalIcon(modal.querySelector('.modal-icon'), item, def.icon);
+         }
+         const section = document.getElementById(def.section);
+         if (section) setCardioTitle(section.querySelector('h2'), def.name, item.name);
+       });
+     }
+
+     function cardioEditKey() {
+       return document.getElementById('cardioEditModal').dataset.cardio || '';
+     }
+     function updateCardioEditIcon() {
+       const def = CARDIO[cardioEditKey()];
+       if (!def) return;
+       setModalIcon('cardioEditIcon', { icon: def.icon, imageUrl: imageFieldValue('cardioEditImageUrl') }, def.icon);
+     }
+     function setCardioEditResult(text, ok) {
+       const box = document.getElementById('cardioEditResult');
+       box.replaceChildren();
+       if (!text) return;
+       const line = document.createElement(ok ? 'div' : 'p');
+       if (ok) line.className = 'math';
+       line.textContent = text;
+       box.appendChild(line);
+     }
+     function showCardioEditModal(key) {
+       const def = CARDIO[key];
+       if (!def) return;
+       const modal = document.getElementById('cardioEditModal');
+       clearTimeout(modal._closeTimer); // a save's delayed close must not shut a reopened dialog
+       const item = cardioItem(key);
+       modal.dataset.cardio = key;
+       const nameInput = document.getElementById('cardioEditName');
+       nameInput.value = item.name;
+       nameInput.placeholder = def.name;
+       setImageField('cardioEditImageUrl', item.imageUrl || '');
+       updateCardioEditIcon();
+       document.getElementById('cardioEditReset').classList.toggle('hidden', !cardioCustom[key]);
+       setCardioEditResult('');
+       modal.classList.remove('hidden');
+     }
+     function hideCardioEditModal() {
+       const modal = document.getElementById('cardioEditModal');
+       clearTimeout(modal._closeTimer);
+       modal.classList.add('hidden');
+       delete modal.dataset.cardio;
+     }
+     function saveCardioEdit() {
+       const key = cardioEditKey(), def = CARDIO[key];
+       if (!def) return;
+       const name = document.getElementById('cardioEditName').value.trim().replace(/\s+/g, ' ');
+       if (!name) { setCardioEditResult('Please enter a name'); return; }
+       const taken = Object.keys(CARDIO).some(k => k !== key && cardioItem(k).name.toLowerCase() === name.toLowerCase());
+       if (taken) { setCardioEditResult('Another cardio workout already has that name'); return; }
+       const imageUrl = imageFieldValue('cardioEditImageUrl');
+       const entry = {};
+       if (name !== def.name) entry.name = name;
+       if (imageUrl) entry.imageUrl = imageUrl;
+       if (Object.keys(entry).length) cardioCustom[key] = entry; else delete cardioCustom[key];
+       renderCardio();
+       saveUserData();
+       setCardioEditResult('Saved: ' + name, true);
+       document.getElementById('cardioEditReset').classList.toggle('hidden', !cardioCustom[key]);
+       const modal = document.getElementById('cardioEditModal');
+       clearTimeout(modal._closeTimer);
+       modal._closeTimer = setTimeout(hideCardioEditModal, 900);
+     }
+     function resetCardioEdit() {
+       const key = cardioEditKey();
+       if (!CARDIO[key]) return;
+       delete cardioCustom[key];
+       renderCardio();
+       saveUserData();
+       hideCardioEditModal();
+     }
+
      function workoutLastSetText(workout) {
        const last = workout && workout.lastEntry;
        return last && last.weight && last.reps ? `Last: ${last.weight} lb × ${last.reps}` : 'No sets yet';
@@ -4129,6 +4287,7 @@
      let lastHikingInputs={steps: 10000, intensity: 'moderate'}; // last saved hiking inputs
     let lastMountainBikingInputs={duration: 45, intensity: '8', customMet: null}; // last saved mountain biking inputs
     let lastEllipticalInputs={duration: 30, calories: null};
+    let cardioCustom = {}; // cardio key -> { name?, imageUrl? }: only what the person changed (see CARDIO)
     // Today's Goal on the workout entry screen counts reps: workoutName -> goal reps for one day.
     // Saved as workoutRepGoals (the old workoutGoals field held weight x reps volume and is no longer read).
     const DEFAULT_REP_GOAL = 100;
@@ -6018,11 +6177,11 @@
     });
 
     // ===== Workouts Menu Show/Hide =====
-    const workoutMenu=document.getElementById('workoutMenu');
+    const workoutMenu=document.getElementById('cardioMenu'); // the cardio menu (the lifting grid is #workoutMenu)
     const showBtn=document.getElementById('showWorkouts');
-    const toggleSection=document.getElementById('workoutToggleSection');
 
-    function setShowBtnVisible(vis){ toggleSection.style.display = vis ? '' : 'none'; }
+    // Hide "Show Workouts" while the cardio menu or a calculator is open (its old wrapper, #workoutToggleSection, is gone)
+    function setShowBtnVisible(vis){ showBtn.style.display = vis ? '' : 'none'; }
     function setMenuVisible(vis){ workoutMenu.classList.toggle('hidden', !vis); }
 
          showBtn.addEventListener('click',()=>{
@@ -7046,6 +7205,15 @@
      document.getElementById('mobileWorkoutName').addEventListener('input', () => refreshImagePicker('mobileWorkoutImageUrl'));
      document.getElementById('workoutName').addEventListener('input', () => refreshImagePicker('workoutImageUrl'));
      document.getElementById('mobileCustomFoodName').addEventListener('input', () => refreshImagePicker('mobileCustomFoodImageUrl'));
+
+     // Edit Cardio dialog
+     setupImagePicker('cardioEditImageUrl', () => (CARDIO[cardioEditKey()] || {}).icon || '🏃‍♂️', updateCardioEditIcon);
+     document.getElementById('cardioEditImageUrl').addEventListener('input', updateCardioEditIcon);
+     document.getElementById('cardioEditSave').addEventListener('click', saveCardioEdit);
+     document.getElementById('cardioEditCancel').addEventListener('click', hideCardioEditModal);
+     document.getElementById('cardioEditReset').addEventListener('click', resetCardioEdit);
+     document.getElementById('cardioEditName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveCardioEdit(); } });
+     renderCardio();
 
      // Delete a workout from its edit dialog
      document.getElementById('mobileDeleteWorkoutBtn').addEventListener('click', () => {

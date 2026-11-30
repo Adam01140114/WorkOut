@@ -202,7 +202,7 @@ const STUB = `
           });
         };
         scan();
-        for (const show of [() => showMobileAddWorkoutModal('Bench Press'), () => showMobileWorkoutEntryModal('Bench Press'), () => showMobileTreadmillModal(), () => showMobileFoodMenu(), () => showAddCaloriesModal(), () => showSettings()]) {
+        for (const show of [() => showMobileAddWorkoutModal('Bench Press'), () => showMobileWorkoutEntryModal('Bench Press'), () => showMobileTreadmillModal(), () => showMobileFoodMenu(), () => showAddCaloriesModal(), () => showCardioEditModal('elliptical'), () => showSettings()]) {
           document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
           show(); scan();
           const m = document.querySelector('.modal-overlay:not(.hidden) .modal');
