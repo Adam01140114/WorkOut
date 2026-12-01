@@ -7340,12 +7340,11 @@
        // Initialize food menu
        updateFoodMenu();
        
-       // Ensure auth modal shows for new users
-       if (!currentUser) {
-         setTimeout(() => {
-           showAuthModal();
-         }, 300);
-       }
+       // Ensure auth modal shows for new users. Decide when the timer fires: by then the sign-in check may have
+       // finished (the Mac's server answers in well under 300 ms) and the app may already be showing.
+       setTimeout(() => {
+         if (!currentUser && !authStateInitialized) showAuthModal();
+       }, 300);
        
                 // Force show auth modal initially, then let Firebase auth state take over
        setTimeout(() => {

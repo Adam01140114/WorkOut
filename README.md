@@ -1,9 +1,30 @@
 # Smart Calorie Tracker
 
-Live at https://adam01140114.github.io/WorkOut/ (GitHub Pages, `main` branch). The whole app is `index.html`.
-`script.js` is an old copy of the app's code and is not loaded by any page.
+Live at https://adam01140114.github.io/WorkOut/ (GitHub Pages, `main` branch; data in Firebase) and at
+https://platnms-mac-mini.tail7f705f.ts.net/workout/ (the owner's Mac over Tailscale Funnel; data on the Mac, no Firebase).
+The whole app is `index.html`. `script.js` is an old copy of the app's code and is not loaded by any page.
+The two links keep separate data: an account on one is not on the other (except the one-time copy below).
 
-## Firebase (project `workout-b4051`)
+## Running on the Mac (the Tailscale link)
+
+`server/server.js` (Node 22.13+, no packages; launchd `com.workout.site`, 127.0.0.1:7791, Funnel path `/workout`)
+serves the app's top-level files and replaces Firebase for that copy:
+
+- In `index.html` it swaps the three Firebase SDK `<script>` tags for `local-backend.js`, which provides the part of the
+  Firebase compat API the app uses (`auth()` sign-in/sign-up/sign-out/delete, `firestore()` doc get/set/update/delete
+  and collection get) on top of the server's `/api/`. `index.html` itself has no Mac-specific code.
+- Accounts: email + password (scrypt), an HttpOnly, Secure, SameSite=Strict session cookie scoped to `/workout/api/`,
+  180 days. Documents: the same `users/{uid}/...` paths as Firestore, in SQLite (`DATA_DIR`, default
+  `~/Documents/WorkOut-share/data/workout.db`), each account only its own (the same rule as `firestore.rules`).
+- Public on the internet, so: at most 25 accounts (`MAX_ACCOUNTS`), 60 MB per account, 1 MB per document;
+  sign-in limits per address (30 per 15 minutes) and per account (20 wrong passwords lock it for the hour); writes need
+  the app's `X-Workout-Client` header; no CORS; only top-level app files are served.
+- Moving over: the first sign-in on the Mac with an email it doesn't know (or a sign-up) tries Firebase with the same
+  email and password. If that works, the account's profile, progress and photos are copied to the Mac in one step,
+  Firebase is signed out, and that account never contacts Firebase again.
+- Backups: a copy of the database per day in `DATA_DIR/backups`, the newest 14 kept.
+
+## Firebase (project `workout-b4051`, the GitHub Pages copy)
 
 - Sign-in: Firebase Auth, email and password.
 - Data: Firestore. `users/{uid}` holds the profile; `users/{uid}/progress/data` holds workouts, food, weight and streaks.
@@ -55,5 +76,7 @@ fails if the word "kcal" appears in `index.html`.
     node test/profile-test.js     # Profile tab details: fill, edit, save (BMR), validation, theme, Settings sync (needs playwright-core)
     node test/goal-test.js        # Today's Goal on the workout entry screen: reps, 100-rep default (needs playwright-core)
     node test/cardio-edit-test.js # cardio rename + photo, Restore original, desktop cardio menu (needs playwright-core)
+    node test/local-server-test.js # the Mac server: files served, accounts, documents, who sees what, limits, backups
+    node test/local-e2e-test.js   # the app through the Mac server in Chrome, and the one-time copy from Firebase (needs playwright-core)
 
 Run both before deploying rule or sign-in changes.
