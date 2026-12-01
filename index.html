@@ -278,6 +278,53 @@
     .stat-value{display:block;font-size:20px;font-weight:750;line-height:1.1;color:var(--text);font-variant-numeric:tabular-nums}
     .stat-label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:3px}
     #mobileGoalStreakStat,#desktopGoalStreakStat{cursor:pointer}
+    .streak-module,.streak-card{cursor:pointer}
+    .streak-cal-btn{margin:0 0 0 auto;align-self:flex-start;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 13px;
+      border-radius:999px;background:rgba(251,191,36,.13);color:var(--gold);font-size:14px;font-weight:700;box-shadow:none}
+    .streak-cal-btn svg{width:18px;height:18px;flex:none}
+
+    /* ---------- Streak calendar ---------- */
+    .cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+    .cal-month{font-size:18px;font-weight:750;letter-spacing:-.01em;text-align:center}
+    .cal-arrow{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:50%;display:flex;align-items:center;
+      justify-content:center;background:var(--surface-3);color:var(--text);box-shadow:none}
+    .cal-arrow svg{width:20px;height:20px}
+    .cal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+    .cal-stat{text-align:center;padding:10px 4px;border-radius:var(--r-md);background:rgba(127,127,127,.08)}
+    .cal-stat b{display:block;font-size:20px;font-weight:800;line-height:1.15}
+    .cal-stat span{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+    .cal-stat.hot b{color:var(--gold)}
+    .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+    .cal-week span{text-align:center;font-size:12px;font-weight:700;color:var(--faint);padding-bottom:6px}
+    .cal-grid{row-gap:4px;touch-action:pan-y}
+    .cal-cell{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;min-height:0;padding:0;
+      margin:0;border-radius:0;background:none;box-shadow:none;color:var(--text);font-size:15px;font-weight:650;-webkit-tap-highlight-color:transparent}
+    .cal-cell:active:not(:disabled){transform:none}
+    .cal-num{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:84%;height:84%;border-radius:50%}
+    .cal-cell.missed .cal-num{color:var(--muted)}
+    .cal-cell.future{color:var(--faint);opacity:.55;cursor:default}
+    .cal-cell.done .cal-num{background:linear-gradient(160deg,#fbbf24,#f97316);color:#1c0e00;font-weight:800;box-shadow:0 2px 10px rgba(249,115,22,.35)}
+    .cal-cell.join-l::before,.cal-cell.join-r::after{content:'';position:absolute;top:22%;bottom:22%;background:rgba(249,115,22,.42)}
+    .cal-cell.join-l::before{left:0;right:50%}
+    .cal-cell.join-r::after{left:50%;right:0}
+    .cal-cell.today .cal-num{box-shadow:inset 0 0 0 2px var(--gold)}
+    .cal-cell.today.done .cal-num{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
+    .cal-cell.selected:not(.done) .cal-num{background:var(--surface-3)}
+    .cal-cell.selected .cal-num{outline:2px solid var(--accent-strong);outline-offset:1px}
+    .cal-cell:focus-visible{outline:none}
+    .cal-cell:focus-visible .cal-num{outline:3px solid var(--accent-strong)}
+    .cal-legend{display:flex;justify-content:center;gap:16px;margin:10px 0 0;font-size:13px;color:var(--muted)}
+    .cal-legend span{display:inline-flex;align-items:center;gap:6px}
+    .cal-legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+    .cal-legend .lg-done{background:linear-gradient(160deg,#fbbf24,#f97316)}
+    .cal-legend .lg-today{box-shadow:inset 0 0 0 2px var(--gold)}
+    .cal-day{margin:14px 0 0;padding:12px 14px;border-radius:var(--r-md);background:rgba(127,127,127,.08);min-height:64px}
+    .cal-day-title{font-weight:750}
+    .cal-day-status{font-size:14px;color:var(--muted);margin-top:2px}
+    .cal-day-status.hot{color:var(--gold);font-weight:650}
+    .cal-day ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+    .cal-day li{overflow-wrap:anywhere}
+    :root[data-theme="light"] .cal-stat.hot b,:root[data-theme="light"] .cal-day-status.hot{color:#b45309}
     #mobileGoalStreakStat .stat-value,#desktopGoalStreakStat .stat-value-large{color:var(--gold)}
     .streak-container{padding:6px}
     .streak-main{display:flex;align-items:center;gap:22px;margin-bottom:22px}
@@ -477,6 +524,7 @@
                    <div class="streak-count" id="mobileStreakCount">0</div>
                    <div class="streak-label">Day Streak</div>
                  </div>
+                 <button type="button" class="streak-cal-btn" id="mobileStreakCalendarBtn" aria-label="Open your streak calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Calendar</span></button>
                </div>
                <div class="streak-progress">
                  <div class="streak-bar" id="mobileStreakBar"></div>
@@ -1367,6 +1415,36 @@
        </div>
      </div>
 
+     <!-- Streak Calendar: which days you worked out, month by month -->
+     <div id="streakCalendarModal" class="modal-overlay hidden">
+       <div class="modal" role="dialog" aria-labelledby="streakCalTitle">
+         <div class="modal-header">
+           <div class="modal-icon" aria-hidden="true">🔥</div>
+           <div>
+             <h3 class="modal-title" id="streakCalTitle">Streak Calendar</h3>
+             <p class="modal-subtitle" id="streakCalSummary"></p>
+           </div>
+         </div>
+         <div class="cal-nav">
+           <button type="button" class="cal-arrow" id="streakCalPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+           <div class="cal-month" id="streakCalMonth" aria-live="polite"></div>
+           <button type="button" class="cal-arrow" id="streakCalNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+         </div>
+         <div class="cal-stats">
+           <div class="cal-stat hot"><b id="streakCalDone">0</b><span>Workout days</span></div>
+           <div class="cal-stat"><b id="streakCalMissed">0</b><span>Missed</span></div>
+           <div class="cal-stat"><b id="streakCalRun">0</b><span>Best run</span></div>
+         </div>
+         <div class="cal-week" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+         <div class="cal-grid" id="streakCalGrid"></div>
+         <div class="cal-legend" aria-hidden="true"><span><i class="lg-done"></i>Worked out</span><span><i class="lg-today"></i>Today</span></div>
+         <div class="cal-day" id="streakCalDay" aria-live="polite"></div>
+         <div class="user-actions">
+           <button class="ghost" id="closeStreakCalendar">Close</button>
+         </div>
+       </div>
+     </div>
+
      <!-- Mobile Workout Entry Modal -->
      <div id="mobileWorkoutEntryModal" class="modal-overlay hidden">
        <div class="modal">
@@ -1441,6 +1519,7 @@
               <div class="streak-label-large">Day Workout Streak</div>
               <div class="streak-subtitle">Keep the fire burning! <span class="animated-fire-modal" style="display: inline-block; width: 16px; height: 16px;"><svg class="fire-svg-modal" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px;"><g class="fire-flame-1"><path d="M12 2C8 6 6 10 6 14C6 17.3 8.7 20 12 20C15.3 20 18 17.3 18 14C18 10 16 6 12 2Z" fill="url(#fireGradient1)"/></g><g class="fire-flame-2"><path d="M12 4C9 7 7.5 10 7.5 13C7.5 15.5 9.5 17.5 12 17.5C14.5 17.5 16.5 15.5 16.5 13C16.5 10 15 7 12 4Z" fill="url(#fireGradient2)"/></g><g class="fire-flame-3"><path d="M12 6C10 8.5 9 11 9 13C9 14.7 10.3 16 12 16C13.7 16 15 14.7 15 13C15 11 14 8.5 12 6Z" fill="url(#fireGradient3)"/></g></svg></span></div>
             </div>
+            <button type="button" class="streak-cal-btn" id="desktopStreakCalendarBtn" aria-label="Open your streak calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Calendar</span></button>
           </div>
           <div class="streak-progress-large">
             <div class="streak-bar-large" id="desktopStreakBar"></div>
@@ -1774,7 +1853,8 @@
         'workoutEntryModal',
         'mobileAddWorkoutModal',
         'mobileWorkoutEntryModal',
-        'cardioEditModal'
+        'cardioEditModal',
+        'streakCalendarModal'
       ];
       ids.forEach(id => {
         const el = document.getElementById(id);
@@ -1869,6 +1949,7 @@
        const mobileWorkoutEntryModal = document.getElementById('mobileWorkoutEntryModal');
        mobileWorkoutEntryModal.classList.add('hidden');
        document.getElementById('cardioEditModal').classList.add('hidden');
+       document.getElementById('streakCalendarModal').classList.add('hidden');
        
        document.getElementById('appContent').classList.add('hidden');
      }
@@ -2674,29 +2755,27 @@
      }
      
      // ===== Streak Functions =====
-    function calculateStreaks() {
-      const today = todayStr();
-      console.log('calculateStreaks called, workoutDataByDate:', workoutDataByDate);
-      
-      // Calorie-burning workouts (treadmill, stairs, hiking)
-      const calorieWorkoutDates = Object.keys(workoutDataByDate).filter(date => {
-        const day = workoutDataByDate[date];
-        const hasTreadmill = day.treadmill && day.treadmill.calories > 0;
-        const hasStairs = day.stairs && day.stairs.calories > 0;
-        const hasHiking = day.hiking && day.hiking.calories > 0;
-        const hasMountainBiking = day.mountainBiking && day.mountainBiking.calories > 0;
-        const hasElliptical = day.elliptical && day.elliptical.calories > 0;
-        return hasTreadmill || hasStairs || hasHiking || hasMountainBiking || hasElliptical;
+    // A day counts as a workout day (for the streak and the streak calendar) when it has cardio calories
+    // or at least one logged lifting set. Returns sorted YYYY-MM-DD strings.
+    function workoutDayList() {
+      const CARDIO_KEYS = ['treadmill', 'stairs', 'hiking', 'mountainBiking', 'elliptical'];
+      const calorieWorkoutDates = Object.keys(workoutDataByDate || {}).filter(date => {
+        const day = workoutDataByDate[date] || {};
+        return CARDIO_KEYS.some(k => day[k] && day[k].calories > 0);
       });
-      
-      // Weight lifted workouts
       const weightLiftedDates = Object.keys(weightLiftedByDate || {}).filter(date => {
         const day = weightLiftedByDate[date];
         return day && Object.keys(day).length > 0;
       });
+      return [...new Set([...calorieWorkoutDates, ...weightLiftedDates])].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    }
+
+    function calculateStreaks() {
+      const today = todayStr();
+      console.log('calculateStreaks called, workoutDataByDate:', workoutDataByDate);
       
-      // Merge and sort - any workout type counts towards streak
-      const workoutDates = [...new Set([...calorieWorkoutDates, ...weightLiftedDates])].sort();
+      // Any workout type counts towards the streak
+      const workoutDates = workoutDayList();
       
       console.log('Filtered workout dates:', workoutDates);
       
@@ -3964,6 +4043,135 @@
            mobileWorkoutBtn.addEventListener('dblclick', () => showMobileAddWorkoutModal(workoutName));
            mobileWorkoutMenu.appendChild(mobileWorkoutBtn);
          });
+       }
+     }
+
+     // ===== Streak calendar: which days you worked out, month by month (back to your first workout) =====
+     const streakCal = { year: 0, month: 0, selected: null };
+     const ymd = (y, m, d) => dateToLocalString(new Date(y, m, d));
+     const monthIndex = (y, m) => y * 12 + m;
+
+     function openStreakCalendar() {
+       try { calculateStreaks(); } catch (e) { console.warn(e); }
+       const now = new Date();
+       streakCal.year = now.getFullYear();
+       streakCal.month = now.getMonth();
+       streakCal.selected = todayStr();
+       renderStreakCalendar();
+       const modal = document.getElementById('streakCalendarModal');
+       modal.classList.remove('hidden');
+       setTimeout(() => { const t = modal.querySelector('.cal-cell.today'); if (t) t.focus({ preventScroll: true }); }, 0);
+     }
+     function hideStreakCalendar() {
+       document.getElementById('streakCalendarModal').classList.add('hidden');
+     }
+     function moveStreakCalendar(by) {
+       const i = monthIndex(streakCal.year, streakCal.month) + by;
+       streakCal.year = Math.floor(i / 12);
+       streakCal.month = i % 12;
+       renderStreakCalendar();
+     }
+
+     function renderStreakCalendar() {
+       const list = workoutDayList();
+       const days = new Set(list);
+       const today = todayStr();
+       const now = new Date();
+       const first = list[0];
+       const maxI = monthIndex(now.getFullYear(), now.getMonth());
+       const minI = first ? Math.min(maxI, monthIndex(+first.slice(0, 4), +first.slice(5, 7) - 1)) : maxI;
+       let i = Math.max(minI, Math.min(maxI, monthIndex(streakCal.year, streakCal.month)));
+       const y = Math.floor(i / 12), m = i % 12;
+       streakCal.year = y; streakCal.month = m;
+
+       const cur = streakData.currentStreak || 0, best = streakData.bestStreak || 0;
+       document.getElementById('streakCalSummary').textContent =
+         `${cur}-day streak · best ${best} ${best === 1 ? 'day' : 'days'}`;
+       document.getElementById('streakCalMonth').textContent =
+         new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+       document.getElementById('streakCalPrev').disabled = i <= minI;
+       document.getElementById('streakCalNext').disabled = i >= maxI;
+
+       const n = new Date(y, m + 1, 0).getDate();
+       const lead = new Date(y, m, 1).getDay(); // weeks start on Sunday
+       if (!streakCal.selected || streakCal.selected.slice(0, 7) !== ymd(y, m, 1).slice(0, 7)) {
+         // Another month: show today in this month, else its last workout day
+         const inMonth = list.filter(d => d.slice(0, 7) === ymd(y, m, 1).slice(0, 7));
+         streakCal.selected = i === maxI ? today : (inMonth.length ? inMonth[inMonth.length - 1] : null);
+       }
+
+       const grid = document.getElementById('streakCalGrid');
+       grid.replaceChildren();
+       for (let b = 0; b < lead; b++) { const blank = document.createElement('span'); blank.setAttribute('aria-hidden', 'true'); grid.appendChild(blank); }
+       let doneCount = 0, missed = 0, run = 0, bestRun = 0;
+       for (let d = 1; d <= n; d++) {
+         const ds = ymd(y, m, d), col = (lead + d - 1) % 7;
+         const done = days.has(ds), future = ds > today;
+         const cell = document.createElement('button');
+         cell.type = 'button';
+         cell.className = 'cal-cell';
+         cell.dataset.date = ds;
+         if (done) {
+           cell.classList.add('done');
+           doneCount++; run++; bestRun = Math.max(bestRun, run);
+           if (col > 0 && d > 1 && days.has(ymd(y, m, d - 1))) cell.classList.add('join-l');
+           if (col < 6 && d < n && days.has(ymd(y, m, d + 1))) cell.classList.add('join-r');
+         } else {
+           run = 0;
+           if (future) cell.classList.add('future');
+           else {
+             cell.classList.add('missed');
+             if (ds < today && first && ds > first) missed++; // a day you could have worked out but didn't
+           }
+         }
+         if (ds === today) cell.classList.add('today');
+         if (ds === streakCal.selected) cell.classList.add('selected');
+         cell.disabled = future;
+         const label = new Date(y, m, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+         cell.setAttribute('aria-label', `${label}: ${done ? 'worked out' : future ? 'upcoming' : 'no workout'}${ds === today ? ' (today)' : ''}`);
+         cell.setAttribute('aria-pressed', String(ds === streakCal.selected));
+         const num = document.createElement('span');
+         num.className = 'cal-num';
+         num.textContent = String(d);
+         cell.appendChild(num);
+         cell.addEventListener('click', () => { streakCal.selected = ds; renderStreakCalendar(); const again = grid.querySelector(`[data-date="${ds}"]`); if (again) again.focus({ preventScroll: true }); });
+         grid.appendChild(cell);
+       }
+       document.getElementById('streakCalDone').textContent = String(doneCount);
+       document.getElementById('streakCalMissed').textContent = String(missed);
+       document.getElementById('streakCalRun').textContent = String(bestRun);
+       renderStreakDay(streakCal.selected, days, today);
+     }
+
+     // What you did on one day: cardio (with your names for it) and lifting sets.
+     function renderStreakDay(ds, days, today) {
+       const box = document.getElementById('streakCalDay');
+       box.replaceChildren();
+       const add = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = text; box.appendChild(el); return el; };
+       if (!ds) { add('div', 'cal-day-status', 'No workouts this month. Tap a day to see it.'); return; }
+       const [yy, mm, dd] = ds.split('-').map(Number);
+       add('div', 'cal-day-title', new Date(yy, mm - 1, dd).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }));
+       const done = days.has(ds);
+       add('div', 'cal-day-status' + (done ? ' hot' : ''), done ? '🔥 Worked out' : ds === today ? 'No workout yet today' : 'No workout');
+       const items = [];
+       const w = (workoutDataByDate || {})[ds] || {};
+       for (const key of Object.keys(CARDIO)) {
+         const cals = w[key] && w[key].calories;
+         if (cals > 0) items.push(`${cardioItem(key).name}: ${Math.round(cals).toLocaleString()} calories`);
+       }
+       const lifts = {};
+       Object.values((weightLiftedByDate || {})[ds] || {}).forEach(e => {
+         if (!e || !e.workoutName) return;
+         const l = lifts[e.workoutName] || (lifts[e.workoutName] = { sets: 0, reps: 0 });
+         l.sets++; l.reps += Number(e.reps) || 0;
+       });
+       for (const [name, l] of Object.entries(lifts)) {
+         items.push(`${name}: ${l.sets} ${l.sets === 1 ? 'set' : 'sets'}, ${l.reps.toLocaleString()} ${l.reps === 1 ? 'rep' : 'reps'}`);
+       }
+       if (items.length) {
+         const ul = document.createElement('ul');
+         items.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+         box.appendChild(ul);
        }
      }
 
@@ -7205,6 +7413,28 @@
      document.getElementById('mobileWorkoutName').addEventListener('input', () => refreshImagePicker('mobileWorkoutImageUrl'));
      document.getElementById('workoutName').addEventListener('input', () => refreshImagePicker('workoutImageUrl'));
      document.getElementById('mobileCustomFoodName').addEventListener('input', () => refreshImagePicker('mobileCustomFoodImageUrl'));
+
+     // Streak calendar: tap the streak card (not its Goal) or its Calendar button
+     document.querySelectorAll('.streak-module, .streak-card').forEach(card => card.addEventListener('click', (e) => {
+       if (e.target.closest('#mobileGoalStreakStat, #desktopGoalStreakStat')) return;
+       openStreakCalendar();
+     }));
+     document.getElementById('closeStreakCalendar').addEventListener('click', hideStreakCalendar);
+     document.getElementById('streakCalPrev').addEventListener('click', () => moveStreakCalendar(-1));
+     document.getElementById('streakCalNext').addEventListener('click', () => moveStreakCalendar(1));
+     (function swipeMonths() {
+       const grid = document.getElementById('streakCalGrid');
+       let x0 = null, y0 = null;
+       grid.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+       grid.addEventListener('touchend', (e) => {
+         if (x0 === null) return;
+         const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+         x0 = null;
+         if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+         const btn = document.getElementById(dx > 0 ? 'streakCalPrev' : 'streakCalNext');
+         if (!btn.disabled) moveStreakCalendar(dx > 0 ? -1 : 1);
+       }, { passive: true });
+     })();
 
      // Edit Cardio dialog
      setupImagePicker('cardioEditImageUrl', () => (CARDIO[cardioEditKey()] || {}).icon || '🏃‍♂️', updateCardioEditIcon);

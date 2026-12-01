@@ -57,6 +57,11 @@ Deploy rule changes (Firebase CLI logged in with access to the project):
 
     firebase deploy --only firestore:rules --project workout-b4051
 
+- Streak calendar: tap the streak card (or its Calendar button; not Goal) for a month view of workout days, like
+  Duolingo's. Orange = a workout day (cardio calories or a lifting set, the same `workoutDayList()` rule as the
+  streak), runs joined within a week, month totals (workout days, missed days since your first workout, best run),
+  and what you did on the day you tap. Arrows or a swipe go back month by month to your first workout.
+
 ## Design
 
 Phone first (the phone layout applies at 768px wide and below): a bottom tab bar (Activity, Nutrition, Profile;
@@ -76,6 +81,7 @@ fails if the word "kcal" appears in `index.html`.
     node test/profile-test.js     # Profile tab details: fill, edit, save (BMR), validation, theme, Settings sync (needs playwright-core)
     node test/goal-test.js        # Today's Goal on the workout entry screen: reps, 100-rep default (needs playwright-core)
     node test/cardio-edit-test.js # cardio rename + photo, Restore original, desktop cardio menu (needs playwright-core)
+    node test/streak-calendar-test.js # streak calendar: workout days, runs, month totals, day details, months back, swipe (needs playwright-core)
     node test/local-server-test.js # the Mac server: files served, accounts, documents, who sees what, limits, backups
     node test/local-e2e-test.js   # the app through the Mac server in Chrome, and the one-time copy from Firebase (needs playwright-core)
 
