@@ -166,7 +166,6 @@ const STUB = `
     check('Profile tab shows the email', (await page.textContent('#profileEmail')) === 'tester@example.com');
     await page.click('.mobile-indicator:nth-child(1)');
     await page.waitForTimeout(400);
-    await page.click('#mobileShowFoods').catch(() => {});
     await page.evaluate(() => showMobileFoodMenu());
     await page.waitForTimeout(300);
     await page.mouse.click(6, 6); // the dimmed margin around the dialog

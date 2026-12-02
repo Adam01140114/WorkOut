@@ -8,8 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Calories" />
-  <title>Smart Calorie Tracker</title>
+  <meta name="apple-mobile-web-app-title" content="Fitness" />
+  <meta name="application-name" content="Fitness Tracker" />
+  <title>Fitness Tracker</title>
+  <!-- Icon: a dumbbell on the app's gradient (favicon.svg; PNGs for browsers and iPhones that need them) -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
   <!-- Firebase SDK -->
@@ -18,7 +23,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <style>
     /* ==========================================================================
-       Smart Calorie Tracker: design system
+       Fitness Tracker (was Smart Calorie Tracker): design system
        Phone first: bottom tab bar, centered dialogs, 16px+ fields (no iOS zoom),
        48px touch targets, safe areas. Dark theme by default; light theme via
        <html data-theme="light"> (set by applyTheme from Settings).
@@ -392,6 +397,170 @@
     .image-picker-note.error{color:var(--danger)}
     .image-picker .link-btn{color:var(--danger);min-height:44px}
 
+    /* ---------- Meal photos (only on the Mac's Tailscale copy: the Mac keeps the photos, Claude counts calories) ---------- */
+    .meals-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .meals-head h2{text-align:left}
+    .meals-nav{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+    .meals-nav > button{flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:0;border-radius:12px;display:flex;align-items:center;
+      justify-content:center;background:var(--surface-3);color:var(--text);box-shadow:none}
+    .meals-nav > button svg{width:20px;height:20px}
+    .meals-day{flex:1;min-width:0;text-align:center;font-weight:700;font-size:16px}
+    .meals-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:12px 14px;margin:0 0 12px;border-radius:var(--r-md);background:var(--accent-soft)}
+    .meals-total strong{font-size:26px;line-height:1.1;font-weight:800;color:var(--accent-strong);letter-spacing:-.015em}
+    .meals-total .meals-total-label{color:var(--accent-strong);font-weight:650;font-size:15px}
+    .meals-total .meals-sub{flex-basis:100%;color:var(--muted);font-size:13px}
+    .meals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    button.meal-tile{position:relative;display:block;width:100%;min-height:0;margin:0;padding:0;border-radius:var(--r-md);overflow:hidden;
+      background:var(--surface-2);border:1px solid var(--border);color:var(--text);text-align:left;font-weight:inherit;box-shadow:none}
+    .meal-tile img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--surface-3)}
+    .meal-cal{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 16px);padding:4px 10px;
+      border-radius:999px;background:rgba(6,10,15,.74);color:#fff;font-size:13px;font-weight:750;white-space:nowrap;
+      -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+    .meal-cal.failed{background:var(--danger);color:#fff}
+    .meal-info{display:block;padding:8px 10px 10px}
+    .meal-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:650;line-height:1.25}
+    .meal-time{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+    .meals-empty{grid-column:1/-1;padding:20px 14px;border:1px dashed var(--border-strong);border-radius:var(--r-md);color:var(--muted);font-size:14px;text-align:center}
+    .meals-other:empty{display:none}
+    .meals-other{margin-top:14px}
+    .meals-other-title{color:var(--muted);font-size:13px;font-weight:650;margin-bottom:4px}
+    .meals-other-row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-top:1px solid var(--border);font-size:14px}
+    .meals-other-row span:last-child{white-space:nowrap;font-weight:650}
+    .meals-actions{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+    .meals-actions > button{width:100%;margin:0}
+    .spin{flex:none;width:12px;height:12px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+    .spin.dark{border-color:var(--border-strong);border-top-color:var(--accent-strong)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+    .desktop-container .meals-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+    .desktop-container .card .meals-nav > button{display:flex;margin:0}
+    .desktop-container .card .meals-grid > button.meal-tile{display:block;margin:0}
+    .desktop-container .card .meals-actions > button{display:block;width:auto;margin:0}
+    .desktop-container .meals-actions{flex-direction:row}
+    /* Log food: take or upload a photo */
+    .photo-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .photo-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:132px;padding:14px;
+      border-radius:var(--r-lg);background:var(--surface-3);border:1px solid var(--border);color:var(--text);font-size:16px;font-weight:700;
+      text-align:center;cursor:pointer;transition:transform .12s var(--ease),filter .15s}
+    .photo-choice:active{transform:scale(.97)}
+    .photo-choice svg{width:34px;height:34px}
+    .photo-choice.main{background:var(--gradient);color:var(--accent-ink);border:none;box-shadow:0 6px 18px rgba(96,165,250,.18)}
+    .photo-choice:focus-within{outline:2px solid var(--accent-strong);outline-offset:2px}
+    /* the photos picked for one meal: square tiles, each with a remove button, and an "Add photo" tile */
+    .meal-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
+    .meal-pic{position:relative;margin:0;border-radius:var(--r-md);overflow:hidden;background:var(--surface-3);aspect-ratio:1/1}
+    .meal-pic img{display:block;width:100%;height:100%;object-fit:cover}
+    .meal-pic-num{position:absolute;left:6px;bottom:6px;min-width:22px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;
+      font-size:12px;font-weight:700;text-align:center}
+    button.meal-pic-remove{position:absolute;top:4px;right:4px;width:36px;height:36px;min-height:36px;margin:0;padding:0;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);color:#fff;box-shadow:none}
+    button.meal-pic-remove svg{width:16px;height:16px}
+    label.meal-pic-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--accent-strong);
+      border:1.5px dashed var(--border-strong);background:transparent;font-size:13px;font-weight:700;text-align:center;padding:6px}
+    label.meal-pic-add svg{width:26px;height:26px}
+    label.meal-pic-add:focus-within{outline:2px solid var(--accent-strong);outline-offset:2px}
+    .meal-pics-hint{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.4}
+    #logMealPick .meal-pics-hint{margin:12px 0 0;text-align:center}
+    .log-meal-alt{display:block;margin:12px auto 0}
+    #logMealSubmit{width:100%;margin:4px 0 0}
+    #logMealModal .user-actions{margin-top:12px}
+    /* One meal */
+    .meal-photo-big{display:block;width:100%;max-height:44vh;object-fit:cover;border-radius:var(--r-lg);background:var(--surface-3);margin:0 0 14px}
+    .meal-detail-thumbs{display:flex;gap:8px;margin:-4px 0 14px;overflow-x:auto;padding:2px}
+    button.meal-thumb{flex:none;width:56px;height:56px;min-height:56px;margin:0;padding:0;border-radius:var(--r-sm);overflow:hidden;
+      background:var(--surface-3);box-shadow:none;opacity:.6;outline:2px solid transparent;outline-offset:1px}
+    button.meal-thumb[aria-current="true"]{opacity:1;outline-color:var(--accent-strong)}
+    button.meal-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+    #mealDetailModal .modal-title{margin-bottom:2px}
+    .meal-big{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;margin:14px 0 4px}
+    .meal-big strong{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.02em}
+    .meal-big .meal-big-unit{color:var(--muted);font-weight:650}
+    .meal-big .meal-tag{padding:3px 9px;border-radius:999px;background:var(--surface-3);color:var(--muted);font-size:12px;font-weight:650}
+    .meal-wait{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:var(--muted);font-size:14px}
+    .meal-items{list-style:none;margin:10px 0 0;padding:0}
+    .meal-items li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:14px}
+    .meal-items .meal-item-cal{white-space:nowrap;font-weight:650}
+    .meal-items .portion{display:block;color:var(--muted);font-size:13px}
+    .meal-items li.meal-items-head{padding:4px 0 6px;border-top:none;color:var(--muted);font-size:13px;font-weight:650}
+    .meal-items li.meal-items-total{font-weight:750;border-top:1.5px solid var(--border-strong)}
+    /* editing one meal: name, ingredient rows (name / amount / calories / remove), live total */
+    .meal-edit{margin-top:14px}
+    .meal-edit-items{display:flex;flex-direction:column;gap:10px;margin:0 0 10px}
+    .meal-edit-row{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;grid-template-areas:"name name del" "amt cal del";gap:6px;
+      padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2, transparent)}
+    .meal-edit-row input{min-height:44px;padding:9px 11px}
+    .meal-edit-row .ing-name{grid-area:name}
+    .meal-edit-row .ing-amount{grid-area:amt}
+    .meal-edit-row .ing-cal-wrap{grid-area:cal;position:relative;display:block}
+    .meal-edit-row .ing-cal-wrap input{padding-right:36px}
+    .meal-edit-row .ing-unit{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;font-weight:600;pointer-events:none}
+    .meal-edit-row button.ing-del{grid-area:del;align-self:stretch;width:44px;min-height:44px;margin:0;padding:0;display:flex;align-items:center;
+      justify-content:center;background:transparent;color:var(--muted);box-shadow:none}
+    .meal-edit-row button.ing-del:hover{color:var(--danger)}
+    .meal-edit-row button.ing-del svg{width:18px;height:18px}
+    .meal-edit-empty{padding:12px;border:1px dashed var(--border-strong);border-radius:var(--r-md);color:var(--muted);font-size:13px;text-align:center}
+    .meal-edit-add{margin:0 0 14px}
+    .meal-edit-sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:var(--r-md);
+      background:var(--accent-soft);color:var(--accent-strong);font-weight:700}
+    .meal-edit-sum strong{font-size:20px}
+    .meal-edit-sum:empty{display:none}
+    .meal-edit .btn-row{margin-top:0}
+    /* ---------- Grocery List ---------- */
+    .grocery-list{list-style:none;margin:0;padding:0}
+    .grocery-row{display:flex;align-items:center;gap:4px;border-top:1px solid var(--border)}
+    .grocery-row:first-child{border-top:none}
+    button.grocery-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;margin:0;padding:8px 4px;
+      background:transparent;color:var(--text);box-shadow:none;text-align:left;border-radius:var(--r-sm)}
+    .grocery-pic{flex:none;width:48px;height:48px;border-radius:12px;overflow:hidden;background:var(--surface-3);display:flex;
+      align-items:center;justify-content:center;font-size:26px;line-height:1}
+    .grocery-pic img{display:block;width:100%;height:100%;object-fit:cover}
+    .grocery-text{min-width:0;display:flex;flex-direction:column}
+    .grocery-name{font-size:16px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .grocery-amount{color:var(--muted);font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .grocery-amount:empty{display:none}
+    button.grocery-remove{flex:none;width:44px;height:44px;min-height:44px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;
+      background:transparent;color:var(--muted);box-shadow:none;border-radius:50%}
+    button.grocery-remove:hover{color:var(--danger);background:var(--danger-soft)}
+    button.grocery-remove svg{width:18px;height:18px}
+    .grocery-empty{padding:18px 14px;border:1px dashed var(--border-strong);border-radius:var(--r-md);color:var(--muted);font-size:14px;text-align:center}
+    .grocery-actions{margin-top:14px}
+    .desktop-container .grocery-card .grocery-list{margin-top:14px}
+    .desktop-container .card .grocery-actions > button{display:inline-block;width:auto;margin:0}
+    /* Add to grocery list: "Your items" (saved items as tiles) and "New item", each a section that starts closed */
+    .grocery-section{margin:0 0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)}
+    .grocery-section > summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:12px 14px;cursor:pointer;
+      font-size:16px;font-weight:700;border-radius:var(--r-md);-webkit-user-select:none;user-select:none}
+    .grocery-section > summary::-webkit-details-marker{display:none}
+    .grocery-section > summary::after{content:'';flex:none;margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);
+      border-bottom:2px solid var(--muted);transform:translateY(-3px) rotate(45deg);transition:transform .15s var(--ease)}
+    .grocery-section[open] > summary::after{transform:translateY(2px) rotate(225deg)}
+    .grocery-section > summary:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+    .grocery-summary-count{color:var(--muted);font-size:14px;font-weight:600}
+    .grocery-summary-count:empty{display:none}
+    .grocery-section-body{padding:2px 14px 14px}
+    .grocery-search{margin:0 0 10px}
+    /* "Added Milk.": a short note with room above it; it fades out after about a second */
+    #groceryAddStatus > div{margin-top:16px;transition:opacity .25s}
+    #groceryAddStatus > div.fading{opacity:0}
+    .grocery-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:340px;overflow-y:auto;padding:2px}
+    button.grocery-tile{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0;margin:0;padding:10px 6px;
+      border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2);color:var(--text);box-shadow:none;text-align:center}
+    button.grocery-tile:hover{border-color:var(--accent-strong)}
+    button.grocery-tile .grocery-pic{width:56px;height:56px;font-size:30px}
+    .grocery-tile-name{width:100%;font-size:13px;font-weight:650;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;
+      -webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .grocery-tile-amount{width:100%;color:var(--muted);font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .grocery-tile-amount:empty{display:none}
+    .grocery-pick-empty{grid-column:1/-1;padding:12px;color:var(--muted);font-size:13px;text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r-md)}
+    button.grocery-pick-new{grid-column:1/-1;width:100%;margin:0;min-height:44px;font-size:14px}
+    button.grocery-wide{width:100%;margin:4px 0 0}
+    #groceryAddModal .user-actions{margin-top:12px}
+    button.grocery-forget{display:block;margin:12px auto 0;color:var(--danger)}
+    .meal-comment{margin-top:10px;color:var(--muted);font-size:13px}
+    .meal-comment:empty{display:none}
+    .meal-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .meal-detail-actions .chip.danger{color:var(--danger)}
+
     /* ---------- Desktop layout ---------- */
     .desktop-container{display:block}
     .mobile-container{display:none}
@@ -493,7 +662,7 @@
                   </linearGradient>
                 </defs></svg>
      <div class="wrap">
-     <h1>Smart Calorie Tracker</h1>
+     <h1>Fitness Tracker</h1>
 
      <!-- Mobile Container -->
      <div class="mobile-container">
@@ -610,14 +779,20 @@
        <!-- Tab 2: Nutrition -->
        <div class="mobile-slide next" id="mobile-slide-2">
          <div class="mobile-slide-content">
-           <section class="m-card">
-             <div class="m-card-head">
-               <div><h2>My Foods</h2></div>
-               <button class="chip ghost" id="mobileToggleFoodDetail">Show More</button>
+           <section class="m-card meals-card hidden" data-meals-card>
+             <div class="meals-head">
+               <div><h2 data-meals-title>Meals</h2><p class="chart-subtitle" data-meals-subtitle>Photos of what you ate, with Claude's calories</p></div>
              </div>
-             <canvas id="mobileFoodChart" height="200"></canvas>
-             <div class="m-card-actions">
-               <button class="primary" id="mobileShowFoods">Log food</button>
+             <div class="meals-nav">
+               <button type="button" data-meals-prev aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+               <div class="meals-day" data-meals-day aria-live="polite">Today</div>
+               <button type="button" data-meals-next aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+             </div>
+             <div class="meals-total" data-meals-total aria-live="polite"></div>
+             <div class="meals-grid" data-meals-grid></div>
+             <div class="meals-other" data-meals-other></div>
+             <div class="meals-actions">
+               <button class="primary" type="button" data-meals-log>Log food</button>
              </div>
            </section>
 
@@ -642,6 +817,16 @@
              <div class="deficit-summary" id="mobileDeficitSummary" aria-live="polite"></div>
              <div class="m-card-actions">
                <button class="ghost" id="mobileAddCaloriesBtn">Add calories</button>
+             </div>
+           </section>
+
+           <section class="m-card grocery-card" data-grocery-card>
+             <div class="m-card-head">
+               <div><h2>Grocery List</h2><p class="chart-subtitle" data-grocery-sub>Nothing on your list</p></div>
+             </div>
+             <ul class="grocery-list" data-grocery-list aria-label="Grocery list"></ul>
+             <div class="m-card-actions">
+               <button class="primary" type="button" data-grocery-add>Add item</button>
              </div>
            </section>
          </div>
@@ -727,7 +912,7 @@
      <!-- Authentication Modal -->
     <div id="authModal" class="modal-overlay hidden">
       <div class="modal">
-        <div class="auth-brand"><div class="auth-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C8.3 6.2 6.5 9.8 6.5 13.2a5.5 5.5 0 0 0 11 0c0-2.1-.8-4.1-2.3-6.1-.4 1.5-1.2 2.6-2.4 3.2.4-2.9-.2-5.5-.8-7.8Z" fill="#06150f"/></svg></div><div class="auth-brand-name">Smart Calorie Tracker</div><div class="auth-brand-tag">Workouts, food and weight in one place</div></div>
+        <div class="auth-brand"><div class="auth-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C8.3 6.2 6.5 9.8 6.5 13.2a5.5 5.5 0 0 0 11 0c0-2.1-.8-4.1-2.3-6.1-.4 1.5-1.2 2.6-2.4 3.2.4-2.9-.2-5.5-.8-7.8Z" fill="#06150f"/></svg></div><div class="auth-brand-name">Fitness Tracker</div><div class="auth-brand-tag">Workouts, food and weight in one place</div></div>
         <!-- Login Form -->
         <form id="loginForm" autocomplete="on">
           <div class="modal-header">
@@ -1239,6 +1424,176 @@
        </div>
      </div>
 
+     <!-- Log food: take or upload photos of the meal, up to 6 (the Mac's Tailscale copy; Claude works out the calories from all of them) -->
+     <div id="logMealModal" class="modal-overlay hidden">
+       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="logMealTitle">
+         <div class="modal-header">
+           <div class="modal-icon">📸</div>
+           <div>
+             <h3 class="modal-title" id="logMealTitle">Log food</h3>
+             <p class="modal-subtitle" id="logMealSubtitle">Take a picture of your meal. Claude works out what's in it and the calories.</p>
+           </div>
+         </div>
+         <div id="logMealPick">
+           <div class="photo-choices">
+             <label class="photo-choice main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.6l1.4-2h7l1.4 2h1.6A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg><span>Take photo</span><input type="file" accept="image/*" capture="environment" id="logMealCamera" /></label>
+             <label class="photo-choice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Upload photos</span><input type="file" accept="image/*" multiple id="logMealUpload" /></label>
+           </div>
+           <p class="meal-pics-hint">You can add more photos next: another angle, the label or the menu.</p>
+         </div>
+         <div id="logMealReview" class="hidden">
+           <div class="meal-pics" id="logMealPhotos" role="list" aria-label="Photos of this meal"></div>
+           <p class="meal-pics-hint" id="logMealPhotosHint"></p>
+           <div class="field">
+             <label class="label" for="logMealNote">Anything the photos can't show? <span class="optional">(optional)</span></label>
+             <input id="logMealNote" type="text" maxlength="300" autocomplete="off" placeholder="e.g. large, cooked in butter, ate half" />
+           </div>
+           <div class="field">
+             <label class="label" for="logMealDate">Day</label>
+             <input id="logMealDate" type="date" />
+           </div>
+           <button class="primary" type="button" id="logMealSubmit">Log meal</button>
+         </div>
+         <div class="result" id="logMealStatus" role="status"></div>
+         <div class="user-actions">
+           <button class="ghost" type="button" id="closeLogMeal">Cancel</button>
+         </div>
+         <button class="link-btn log-meal-alt" type="button" id="logMealSavedFood">Log a saved food instead</button>
+       </div>
+     </div>
+
+     <!-- Grocery List: add an item (a saved one with one tap, or a new one with a name, amount and picture) -->
+     <div id="groceryAddModal" class="modal-overlay hidden">
+       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="groceryAddTitle">
+         <div class="modal-header">
+           <div class="modal-icon">🛒</div>
+           <div>
+             <h3 class="modal-title" id="groceryAddTitle">Add to grocery list</h3>
+             <p class="modal-subtitle" id="groceryAddSubtitle">Tap something you've added before, or add a new item.</p>
+           </div>
+         </div>
+         <!-- Both sections start closed; tap a title to open it -->
+         <details class="grocery-section" id="groceryPickSection">
+           <summary><span id="groceryPickTitle">Your items</span><span class="grocery-summary-count" id="groceryPickCount"></span></summary>
+           <div class="grocery-section-body">
+             <input id="grocerySearch" class="grocery-search" type="search" autocomplete="off" placeholder="Search your items" aria-label="Search your items" />
+             <div class="grocery-pick" id="groceryPick" role="list" aria-labelledby="groceryPickTitle"></div>
+           </div>
+         </details>
+         <details class="grocery-section" id="groceryNewSection">
+           <summary><span>New item</span></summary>
+           <div class="grocery-section-body">
+           <div class="field">
+             <label class="label" for="groceryNewName">Name</label>
+             <input id="groceryNewName" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Greek yogurt" />
+           </div>
+           <div class="field">
+             <label class="label" for="groceryNewAmount">Amount or note <span class="optional">(optional)</span></label>
+             <input id="groceryNewAmount" type="text" maxlength="60" autocomplete="off" placeholder="e.g. 2 lb, the big tub" />
+           </div>
+           <div class="field">
+             <span class="label">Picture <span class="optional">(optional)</span></span>
+             <div class="image-picker">
+               <div class="image-picker-preview" id="groceryNewImagePreview" aria-hidden="true">🛒</div>
+               <div class="image-picker-actions">
+                 <label class="upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Upload photo</span><input type="file" accept="image/*" id="groceryNewImageFile" /></label>
+                 <button type="button" class="link-btn hidden" id="groceryNewImageRemove">Remove</button>
+                 <span class="image-picker-note" id="groceryNewImageNote" role="status"></span>
+               </div>
+             </div>
+             <input id="groceryNewImageUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Or paste an image link" aria-label="Image link" />
+           </div>
+           <button class="primary grocery-wide" type="button" id="groceryNewAdd">Add to list</button>
+           </div>
+         </details>
+         <div class="result" id="groceryAddStatus" role="status" aria-live="polite"></div>
+         <div class="user-actions">
+           <button class="ghost" type="button" id="closeGroceryAdd">Done</button>
+         </div>
+       </div>
+     </div>
+
+     <!-- Grocery List: edit a saved item (the change is kept for next time), or delete it from your items -->
+     <div id="groceryItemModal" class="modal-overlay hidden">
+       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="groceryItemTitle">
+         <div class="modal-header">
+           <div class="modal-icon" id="groceryItemIcon">🛒</div>
+           <div>
+             <h3 class="modal-title" id="groceryItemTitle">Edit item</h3>
+             <p class="modal-subtitle">Changes are kept for the next time you add it.</p>
+           </div>
+         </div>
+         <div class="field">
+           <label class="label" for="groceryEditName">Name</label>
+           <input id="groceryEditName" type="text" maxlength="60" autocomplete="off" />
+         </div>
+         <div class="field">
+           <label class="label" for="groceryEditAmount">Amount or note <span class="optional">(optional)</span></label>
+           <input id="groceryEditAmount" type="text" maxlength="60" autocomplete="off" placeholder="e.g. 2 lb, the big tub" />
+         </div>
+         <div class="field">
+           <span class="label">Picture <span class="optional">(optional)</span></span>
+           <div class="image-picker">
+             <div class="image-picker-preview" id="groceryEditImagePreview" aria-hidden="true">🛒</div>
+             <div class="image-picker-actions">
+               <label class="upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Upload photo</span><input type="file" accept="image/*" id="groceryEditImageFile" /></label>
+               <button type="button" class="link-btn hidden" id="groceryEditImageRemove">Remove</button>
+               <span class="image-picker-note" id="groceryEditImageNote" role="status"></span>
+             </div>
+           </div>
+           <input id="groceryEditImageUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Or paste an image link" aria-label="Image link" />
+         </div>
+         <div class="result" id="groceryItemStatus" role="status"></div>
+         <div class="btn-row">
+           <button class="primary" type="button" id="groceryEditSave">Save</button>
+           <button class="ghost" type="button" id="groceryEditCancel">Cancel</button>
+         </div>
+         <button class="link-btn grocery-forget" type="button" id="groceryEditForget">Delete from my items</button>
+       </div>
+     </div>
+
+     <!-- One meal: its photos, Claude's name, ingredients and calories; edit them, analyze again or delete -->
+     <div id="mealDetailModal" class="modal-overlay hidden">
+       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mealDetailTitle">
+         <img class="meal-photo-big" id="mealDetailPhoto" alt="" />
+         <div class="meal-detail-thumbs hidden" id="mealDetailThumbs" role="group" aria-label="Photos of this meal"></div>
+         <h3 class="modal-title" id="mealDetailTitle">Meal</h3>
+         <p class="modal-subtitle" id="mealDetailWhen"></p>
+         <div id="mealDetailCalories"></div>
+         <div id="mealDetailRead">
+           <ul class="meal-items" id="mealDetailItems" aria-label="Ingredients"></ul>
+           <p class="meal-comment" id="mealDetailComment"></p>
+         </div>
+         <div class="meal-edit hidden" id="mealEdit">
+           <div class="field">
+             <label class="label" for="mealEditName">Name</label>
+             <input id="mealEditName" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Chicken burrito bowl" />
+           </div>
+           <div class="label" id="mealEditItemsLabel">Ingredients</div>
+           <div class="meal-edit-items" id="mealEditItems" role="list" aria-labelledby="mealEditItemsLabel"></div>
+           <button class="chip meal-edit-add" type="button" id="mealEditAdd">+ Add ingredient</button>
+           <div class="field meal-edit-total-field" id="mealEditTotalField">
+             <label class="label" for="mealEditTotal">Total calories</label>
+             <input id="mealEditTotal" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="e.g. 650" />
+           </div>
+           <div class="meal-edit-sum" id="mealEditSum" aria-live="polite"></div>
+           <div class="btn-row">
+             <button class="primary" type="button" id="mealEditSave">Save</button>
+             <button class="ghost" type="button" id="mealEditCancel">Cancel</button>
+           </div>
+         </div>
+         <div class="result" id="mealDetailStatus" role="status"></div>
+         <div class="meal-detail-actions" id="mealDetailActions">
+           <button class="chip" type="button" id="mealDetailEdit">Edit</button>
+           <button class="chip" type="button" id="mealDetailAgain">Analyze again</button>
+           <button class="chip danger" type="button" id="mealDetailDelete">Delete meal</button>
+         </div>
+         <div class="user-actions">
+           <button class="ghost" type="button" id="closeMealDetail">Close</button>
+         </div>
+       </div>
+     </div>
+
      <!-- Log Food Calories Modal (existing food quantity) -->
      <div id="mobileLogFoodModal" class="modal-overlay hidden">
        <div class="modal">
@@ -1545,14 +1900,26 @@
         </div>
       </section>
 
-      <!-- My Foods + Total Burned -->
-      <section class="card">
-        <h2 style="margin-bottom: 16px;">My Foods</h2>
-        <canvas id="desktopFoodChart" width="780" height="300"></canvas>
-        <button class="ghost" id="desktopToggleFoodDetail">Show More</button>
-        <button class="primary" id="desktopShowFoods">Show Foods</button>
+        <section class="card meals-card hidden" data-meals-card>
+          <div class="meals-head">
+            <div><h2 data-meals-title>Meals</h2><p class="chart-subtitle" data-meals-subtitle>Photos of what you ate, with Claude's calories</p></div>
+          </div>
+          <div class="meals-nav">
+            <button type="button" data-meals-prev aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <div class="meals-day" data-meals-day aria-live="polite">Today</div>
+            <button type="button" data-meals-next aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <div class="meals-total" data-meals-total aria-live="polite"></div>
+          <div class="meals-grid" data-meals-grid></div>
+          <div class="meals-other" data-meals-other></div>
+          <div class="meals-actions">
+            <button class="primary" type="button" data-meals-log>Log food</button>
+          </div>
+        </section>
 
-        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.1);">
+      <!-- Calorie Deficit (the My Foods chart that used to sit above it was removed Dec 1, 2026) -->
+      <section class="card">
+        <div>
           <div class="deficit-card">
           <h2>Calorie Deficit</h2>
           <p class="chart-subtitle">What you burned vs. what you ate</p>
@@ -1573,6 +1940,16 @@
              <div class="deficit-summary" id="deficitSummary" aria-live="polite"></div>
           <button class="primary" id="addCaloriesBtn">Add Calories</button>
           </div>
+        </div>
+      </section>
+
+      <!-- Grocery List: items with pictures; saved items can be put back on the list with one tap -->
+      <section class="card grocery-card" data-grocery-card>
+        <h2>Grocery List</h2>
+        <p class="chart-subtitle" data-grocery-sub>Nothing on your list</p>
+        <ul class="grocery-list" data-grocery-list aria-label="Grocery list"></ul>
+        <div class="grocery-actions">
+          <button class="primary" type="button" data-grocery-add>Add item</button>
         </div>
       </section>
 
@@ -1849,6 +2226,10 @@
         'mobileFoodModal',
         'mobileCustomFoodModal',
         'mobileLogFoodModal',
+        'logMealModal',
+        'mealDetailModal',
+        'groceryAddModal',
+        'groceryItemModal',
         'addWorkoutModal',
         'workoutEntryModal',
         'mobileAddWorkoutModal',
@@ -1904,6 +2285,7 @@
        } else {
          currentUser = null;
          userProfile = null;
+         resetMeals();
          console.log('No user, showing auth modal');
          // Ensure all modals are hidden first
          hideAllModals();
@@ -1950,6 +2332,10 @@
        mobileWorkoutEntryModal.classList.add('hidden');
        document.getElementById('cardioEditModal').classList.add('hidden');
        document.getElementById('streakCalendarModal').classList.add('hidden');
+       document.getElementById('logMealModal').classList.add('hidden');
+       document.getElementById('mealDetailModal').classList.add('hidden');
+       document.getElementById('groceryAddModal').classList.add('hidden');
+       document.getElementById('groceryItemModal').classList.add('hidden');
        
        document.getElementById('appContent').classList.add('hidden');
      }
@@ -2474,6 +2860,7 @@
          // Load user's progress data
          const progressDoc = await db.collection('users').doc(currentUser.uid).collection('progress').doc('data').get();
          cardioCustom = {};
+         groceryItems = {}; groceryList = [];
          if (progressDoc.exists) {
            const data = progressDoc.data();
            console.log('Loading user data from Firebase:', data);
@@ -2498,6 +2885,8 @@
            lastEllipticalInputs = data.lastEllipticalInputs || {duration: 30, calories: null};
            workoutRepGoals = data.workoutRepGoals || {};
            cardioCustom = (data.cardioCustom && typeof data.cardioCustom === 'object') ? data.cardioCustom : {};
+           groceryItems = (data.groceryItems && typeof data.groceryItems === 'object' && !Array.isArray(data.groceryItems)) ? data.groceryItems : {};
+           groceryList = Array.isArray(data.groceryList) ? data.groceryList.filter((id, i, a) => groceryItems[id] && a.indexOf(id) === i) : [];
            
            // Apply custom titles
            applyCustomTitles();
@@ -2568,7 +2957,9 @@
        } catch (error) {
          console.error('Error loading user data:', error);
        }
+       renderGrocery();
        loadImages();
+       loadMeals();
      }
 
          async function saveUserData() {
@@ -2603,6 +2994,8 @@
              lastEllipticalInputs,
              workoutRepGoals,
              cardioCustom,
+             groceryItems,
+             groceryList,
            lastUpdated: new Date()
          });
          syncImageStore();
@@ -3681,7 +4074,7 @@
      }
      function referencedImageIds() {
        const ids = new Set();
-       [...Object.values(workoutTypes || {}), ...Object.values(customFoods || {}), ...Object.values(cardioCustom || {})].forEach(item => {
+       [...Object.values(workoutTypes || {}), ...Object.values(customFoods || {}), ...Object.values(cardioCustom || {}), ...Object.values(groceryItems || {})].forEach(item => {
          if (item && typeof item.imageUrl === 'string' && item.imageUrl.startsWith(IMAGE_REF)) ids.add(item.imageUrl.slice(IMAGE_REF.length));
        });
        return ids;
@@ -3698,7 +4091,7 @@
          console.warn('Could not load pictures:', e);
        }
        imageRefsAtLastSync = referencedImageIds();
-       try { updateWorkoutMenu(); updateFoodMenu(); renderCardio(); } catch (e) { console.warn(e); }
+       try { updateWorkoutMenu(); updateFoodMenu(); renderCardio(); renderGrocery(); } catch (e) { console.warn(e); }
      }
      async function syncImageStore() {
        // Save new uploads that are now in use; remove uploads that were replaced or whose item was deleted.
@@ -4501,7 +4894,10 @@
     const DEFAULT_REP_GOAL = 100;
     let workoutRepGoals={};
      let foodDataByDate={};  // date -> food data for that date
+     var MEALS = { enabled: false, reader: 'task', list: [], day: null, open: null }; // meal photos on the Mac (see "Meal photos")
      let customFoods={};     // custom food name -> {name, calories, icon, imageUrl}
+     let groceryItems={};    // every grocery item ever added, for reuse: id -> {id, name, amount, imageUrl, timesAdded, lastAdded}
+     let groceryList=[];     // the grocery list now: item ids, in the order they were added
      let weightLoggingClosed={}; // date -> whether weight logging was closed for that date
      let currentTheme = 'dark'; // current theme setting
      let defaultTimescale = 'day'; // chart aggregation: day | week | month | year, persisted to Firebase
@@ -4632,7 +5028,7 @@
      function deficitDay(d, maintenanceFor) {
        const maintenance = maintenanceFor(d);
        const cardio = Math.round(Number(activityByDate[d]) || 0);
-       const logged = !!(foodDataByDate && foodDataByDate[d] && Object.keys(foodDataByDate[d]).length);
+       const logged = !!(foodDataByDate && foodDataByDate[d] && Object.keys(foodDataByDate[d]).length) || mealsLoggedOn(d);
        const eaten = logged ? computeFoodCaloriesForDate(d) : 0;
        const burned = maintenance + cardio;
        return { date: d, label: d, maintenance, cardio, burned, eaten, logged, deficit: burned - eaten, days: 1, loggedDays: logged ? 1 : 0 };
@@ -4839,25 +5235,8 @@
        options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
      });
 
-     // Mobile Food Chart
-     let mobileFoodCtx=document.getElementById('mobileFoodChart').getContext('2d');
-     let mobileFoodChart=new Chart(mobileFoodCtx,{
-       type:'line',
-       data:{labels:[],datasets:[
-         {label:'Food Calories',data:[],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
-       ]},
-       options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
-     });
-
-     // Desktop Food Chart (mirrors mobile)
-     let desktopFoodCtx=document.getElementById('desktopFoodChart').getContext('2d');
-     let desktopFoodChart=new Chart(desktopFoodCtx,{
-       type:'line',
-       data:{labels:[],datasets:[
-         {label:'Food Calories',data:[],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.3)',fill:true,tension:0.25,pointRadius: 2.5,pointHoverRadius: 6}
-       ]},
-       options:{responsive:true,scales:{y:{beginAtZero:true,title:{display:true,text:'Calories'}}}}
-     });
+     // (The My Foods charts, mobileFoodChart and desktopFoodChart, were removed on Dec 1, 2026 with their card.
+     // Food eaten still shows in the Meals/Food card and the Calorie Deficit chart.)
 
      // Mobile Weight Lifted Chart
      let mobileWeightLiftedCtx=document.getElementById('mobileWeightLiftedChart').getContext('2d');
@@ -4875,7 +5254,8 @@
              ...Object.keys(basalByDate || {}),
              ...Object.keys(activityByDate || {}),
              ...Object.keys(foodDataByDate || {}),
-             ...Object.keys(workoutDataByDate || {})
+             ...Object.keys(workoutDataByDate || {}),
+             ...mealDates()
            ]);
            
           if (existingDates.size === 0) {
@@ -4979,7 +5359,7 @@
              const add = !isNaN(fromTotal) ? fromTotal : (!isNaN(fromParts) ? fromParts : 0);
              total += add;
            }
-           return Math.round(total);
+           return Math.round(total + mealCaloriesFor(d)); // + meal photos (Mac copy)
          }
 
      // ===== Mobile Swipe Navigation =====
@@ -5011,7 +5391,7 @@
        currentSlideElement.classList.add('active');
        currentIndicator.classList.add('active');
        const tabTitle = document.getElementById('mobileTitle');
-       if (tabTitle) tabTitle.textContent = ['Activity', 'Nutrition', 'Profile'][slideIndex] || 'Smart Calorie Tracker';
+       if (tabTitle) tabTitle.textContent = ['Activity', 'Nutrition', 'Profile'][slideIndex] || 'Fitness Tracker';
        document.querySelectorAll('.mobile-indicator').forEach((el, i) => el.setAttribute('aria-selected', i === slideIndex ? 'true' : 'false'));
        if (slideIndex === 2) updateProfileCard();
 
@@ -5858,6 +6238,7 @@
      }
 
          function updateCharts(){
+           renderMeals(); // the Meals card's day total uses the same food numbers as the charts
            const scale = defaultTimescale;
            const allDates = getAllDates();
            let labels, burned, foodCalories, deficit, workoutPerDay;
@@ -5987,18 +6368,6 @@
            
            weightLiftedChart.update();
            mobileWeightLiftedChart.update();
-
-           // ----- Food charts -----
-           mobileFoodChart.data.labels = labels;
-           const isMobileFoodFat = mobileFoodChart.options.scales.y.title?.text === 'Fat Loss (lbs)';
-           mobileFoodChart.data.datasets[0].data = isMobileFoodFat ? foodCalories.map(v => v/3500) : foodCalories;
-           mobileFoodChart.update();
-
-           if (typeof desktopFoodChart !== 'undefined' && desktopFoodChart) {
-             desktopFoodChart.data.labels = labels;
-             desktopFoodChart.data.datasets[0].data = foodCalories;
-             desktopFoodChart.update();
-           }
 
            // ----- Weight charts (always day mode) -----
            if (userProfile) {
@@ -6532,62 +6901,6 @@
        );
      });
 
-     document.getElementById('mobileToggleFoodDetail').addEventListener('click',()=>{
-       const isDetailed = mobileFoodChart.data.datasets.length > 1;
-       if (isDetailed) {
-         // Switch back to total view
-         mobileFoodChart.data.datasets = [{
-           label: 'Food Calories',
-           data: [],
-           borderColor: '#f59e0b',
-           backgroundColor: 'rgba(245,158,11,.3)',
-           fill: true,
-           tension: 0.25,
-           pointRadius: 2.5,
-           pointHoverRadius: 6
-         }];
-         document.getElementById('mobileToggleFoodDetail').textContent = 'Show More';
-       } else {
-         // Switch to detailed view showing individual foods
-         const labels = getAllDates();
-         const foodNames = new Set();
-         
-         // Collect all unique food names
-         labels.forEach(date => {
-           const day = foodDataByDate[date] || {};
-           Object.values(day).forEach(food => {
-             if (food.name) foodNames.add(food.name);
-           });
-         });
-         
-         const datasets = [];
-         const colors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#8b5cf6', '#f97316', '#06b6d4', '#84cc16'];
-         
-         Array.from(foodNames).forEach((foodName, index) => {
-           const foodData = labels.map(date => {
-             const day = foodDataByDate[date] || {};
-             const food = Object.values(day).find(f => f.name === foodName);
-             return food ? food.totalCalories : 0;
-           });
-           
-           datasets.push({
-             label: foodName,
-             data: foodData,
-             borderColor: colors[index % colors.length],
-             backgroundColor: colors[index % colors.length] + '40',
-             fill: false,
-             tension: 0.25,
-             pointRadius: 2.5,
-             pointHoverRadius: 6
-           });
-         });
-         
-         mobileFoodChart.data.datasets = datasets;
-         document.getElementById('mobileToggleFoodDetail').textContent = 'Show Total';
-       }
-       updateCharts();
-     });
-
      document.getElementById('toggleWorkoutFat').addEventListener('click',()=>{
        const isFat=workoutChart.options.scales.y.title?.text==='Fat Loss (lbs)';
        workoutChart.options.scales.y.title={display:true,text: isFat ? 'Calories' : 'Fat Loss (lbs)'};
@@ -6661,25 +6974,7 @@
        // Show mobile workout menu modal
        showMobileWorkoutMenu();
      });
-     document.getElementById('mobileShowFoods').addEventListener('click', () => {
-       // Show mobile food menu modal
-       showMobileFoodMenu();
-     });
-     const desktopShowFoodsBtn = document.getElementById('desktopShowFoods');
-     if (desktopShowFoodsBtn) {
-       desktopShowFoodsBtn.addEventListener('click', showMobileFoodMenu);
-     }
-     const desktopToggleFoodDetail = document.getElementById('desktopToggleFoodDetail');
-     if (desktopToggleFoodDetail) {
-       desktopToggleFoodDetail.addEventListener('click', () => {
-         document.getElementById('mobileToggleFoodDetail').click();
-         if (typeof desktopFoodChart !== 'undefined' && desktopFoodChart && mobileFoodChart) {
-           desktopFoodChart.data = JSON.parse(JSON.stringify(mobileFoodChart.data));
-           desktopFoodChart.update();
-           desktopToggleFoodDetail.textContent = document.getElementById('mobileToggleFoodDetail').textContent;
-         }
-       });
-     }
+     // Log food now lives only on the Meals/Food card ([data-meals-log]); the My Foods card's buttons were removed.
      document.getElementById('mobileAddWorkoutsBtnAlways').addEventListener('click', () => {
        // Show mobile add workout modal
        showMobileAddWorkoutModal();
@@ -7475,6 +7770,697 @@
          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
        }));
      })();
+
+     // ===== Meal photos (only on the Mac's Tailscale copy) =====
+     // Log food opens a screen to take or upload photos of the meal: up to 6 of the same meal (other angles, the
+     // label, the menu), each removable before logging. The Mac keeps them (server/meals.js) and Claude reads them all
+     // together: the dish's name, its ingredients (name, amount, calories each) and the total, which is always the sum
+     // of the ingredients. That takes seconds when Claude Code is signed in on the Mac (or there's an API key);
+     // otherwise the "Meal photo calories" scheduled task in the Claude app reads waiting meals every 15 minutes. A
+     // meal's name and ingredients can be edited (the total follows). The Meals card shows each
+     // day's photos and calories, and those calories count as food eaten everywhere (computeFoodCaloriesForDate,
+     // the Calorie Deficit card, the food chart). The GitHub Pages copy has no Mac, so Log food there still opens
+     // the saved-foods menu.
+     var mealsApi = (window.firebase && window.firebase.localApi) || null;
+     var mealsPollTimer = null, mealsPending = null, mealsRenderKey = '';
+     function mealsOn() { return !!(mealsApi && MEALS.enabled); }
+     function mealCaloriesFor(d) {
+       if (!MEALS || !MEALS.enabled) return 0;
+       let t = 0;
+       for (const m of MEALS.list) if (m.date === d && m.status === 'done') t += Number(m.calories) || 0;
+       return t;
+     }
+     function mealsLoggedOn(d) {
+       return !!(MEALS && MEALS.enabled && MEALS.list.some(m => m.date === d && m.status === 'done' && (m.isFood !== false || m.caloriesEdited)));
+     }
+     function mealDates() { return MEALS && MEALS.enabled ? [...new Set(MEALS.list.map(m => m.date))] : []; }
+     function mealEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+     // Photo n (1-based) of a meal; meals from before several photos have just the one.
+     function mealPhotoUrl(m, thumb, n) {
+       const q = [n > 1 ? 'n=' + n : '', thumb ? 'size=thumb' : ''].filter(Boolean).join('&');
+       return mealsApi.base + 'api/meals/' + encodeURIComponent(m.id) + '/photo' + (q ? '?' + q : '');
+     }
+     function mealPhotoCount(m) { return Math.max(1, Number(m && m.photos) || 1); }
+     function mealTime(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+     function shiftDay(d, n) { const [y, m, day] = d.split('-').map(Number); const x = new Date(y, m - 1, day); x.setDate(x.getDate() + n); return dateToLocalString(x); }
+     function mealDayLabel(d) {
+       if (d === todayStr()) return 'Today';
+       if (d === shiftDay(todayStr(), -1)) return 'Yesterday';
+       const [y, m, day] = d.split('-').map(Number);
+       const opts = { weekday: 'short', month: 'short', day: 'numeric' };
+       if (y !== new Date().getFullYear()) opts.year = 'numeric';
+       return new Date(y, m - 1, day).toLocaleDateString(undefined, opts);
+     }
+     function mealWaitText() {
+       return MEALS.reader === 'api' ? 'Claude is working out the calories…' : 'Claude looks at new photos every 15 minutes. You can close the app.';
+     }
+
+     async function loadMeals() {
+       if (!mealsApi || !currentUser) return;
+       try {
+         const r = await mealsApi.call('GET', 'meals');
+         MEALS.enabled = !!r.enabled;
+         MEALS.reader = r.reader || 'task';
+         MEALS.list = Array.isArray(r.meals) ? r.meals : [];
+       } catch (e) {
+         console.warn('Meals could not load:', e && e.message);
+       }
+       MEALS.loaded = true; // the card waits for this on the Mac copy, so it doesn't flash "Food" before "Meals"
+       if (!MEALS.day) MEALS.day = todayStr();
+       updateCharts(); // also redraws the Meals card
+       if (MEALS.open) fillMealDetail();
+       scheduleMealsPoll();
+     }
+     function scheduleMealsPoll() {
+       clearTimeout(mealsPollTimer);
+       if (!MEALS.enabled || !MEALS.list.some(m => m.status === 'waiting')) return;
+       mealsPollTimer = setTimeout(() => {
+         if (document.visibilityState === 'visible') loadMeals(); else scheduleMealsPoll();
+       }, MEALS.reader === 'api' ? 4000 : 20000);
+     }
+     document.addEventListener('visibilitychange', () => {
+       if (document.visibilityState === 'visible' && mealsApi && currentUser && MEALS.enabled) loadMeals();
+     });
+     function resetMeals() {
+       clearTimeout(mealsPollTimer);
+       MEALS = { enabled: false, reader: 'task', list: [], day: null, open: null };
+       mealsRenderKey = '';
+       renderMeals();
+     }
+
+     function mealTileHtml(m) {
+       let badge, title;
+       if (m.status === 'waiting') { badge = '<span class="meal-cal"><i class="spin"></i>Waiting for Claude</span>'; title = 'Calories coming soon'; }
+       else if (m.status === 'failed') { badge = '<span class="meal-cal failed">Needs calories</span>'; title = 'Tap to add calories'; }
+       else { badge = `<span class="meal-cal">${(Number(m.calories) || 0).toLocaleString()} calories</span>`; title = m.title || 'Meal'; }
+       return `<button type="button" class="meal-tile" data-meal-id="${mealEsc(m.id)}"><img src="${mealEsc(mealPhotoUrl(m, true))}" alt="" loading="lazy" decoding="async">${badge}` +
+         `<span class="meal-info"><span class="meal-title">${mealEsc(title)}</span><span class="meal-time">${mealEsc(mealTime(m.eatenAt) + (mealPhotoCount(m) > 1 ? ' · ' + mealPhotoCount(m) + ' photos' : ''))}</span></span></button>`;
+     }
+     // The one food card. With meal photos on (the Mac's owner): "Meals", photos with Claude's calories. Without
+     // (the GitHub Pages copy, other accounts on the Mac): "Food", the day's saved foods, and Log food opens the
+     // saved-foods menu. (Until Dec 1, 2026 the My Foods card had the Log food button for that case.)
+     function renderMeals() {
+       const on = mealsOn();
+       const ready = !mealsApi || MEALS.loaded; // Mac copy: wait for the first answer about meal photos
+       document.querySelectorAll('[data-meals-card]').forEach(card => card.classList.toggle('hidden', !ready));
+       if (!ready) return;
+       const day = MEALS.day || todayStr();
+       const list = on ? MEALS.list.filter(m => m.date === day).sort((a, b) => String(a.eatenAt).localeCompare(String(b.eatenAt))) : [];
+       const saved = Object.values((foodDataByDate && foodDataByDate[day]) || {});
+       const total = computeFoodCaloriesForDate(day);
+       const key = JSON.stringify([on, day, todayStr(), total, list.map(m => [m.id, m.status, m.calories, m.title]), saved.map(f => [f.name, f.quantity, f.totalCalories])]);
+       if (key === mealsRenderKey) return;
+       mealsRenderKey = key;
+       const waiting = list.filter(m => m.status === 'waiting').length;
+       let sub = on ? (list.length ? `${list.length} meal${list.length === 1 ? '' : 's'}` : 'No meals logged') // a meal can have several photos
+         : (saved.length ? `${saved.length} food${saved.length === 1 ? '' : 's'} logged` : 'No food logged');
+       if (waiting) sub += ` · ${waiting} waiting for Claude`;
+       const isToday = day === todayStr();
+       document.querySelectorAll('[data-meals-card]').forEach(card => {
+         card.querySelector('[data-meals-title]').textContent = on ? 'Meals' : 'Food';
+         card.querySelector('[data-meals-subtitle]').textContent = on ? 'Photos of what you ate, with Claude\'s calories' : 'What you ate each day';
+         card.querySelector('[data-meals-day]').textContent = mealDayLabel(day);
+         card.querySelector('[data-meals-next]').disabled = day >= todayStr();
+         card.querySelector('[data-meals-total]').innerHTML =
+           `<strong>${total.toLocaleString()}</strong><span class="meals-total-label">calories eaten</span><span class="meals-sub">${mealEsc(sub)}</span>`;
+         const grid = card.querySelector('[data-meals-grid]');
+         grid.innerHTML = list.length ? list.map(mealTileHtml).join('') :
+           (on || !saved.length) ? `<div class="meals-empty">${!isToday ? (on ? 'No meal photos on this day.' : 'No food logged on this day.')
+             : on ? 'Nothing logged yet today. Tap <b>Log food</b> and take a picture of your meal.' : 'Nothing logged yet today. Tap <b>Log food</b> to add a food.'}</div>` : '';
+         grid.classList.toggle('hidden', !grid.innerHTML);
+         card.querySelector('[data-meals-other]').innerHTML = saved.length ? `<div class="meals-other-title">${on ? 'Also logged' : 'Logged foods'}</div>` + saved.map(f => {
+           const qty = Number(f.quantity ?? 1);
+           const cal = Math.round(Number(f.totalCalories ?? (Number(f.calories) || 0) * qty) || 0);
+           return `<div class="meals-other-row"><span>${mealEsc(f.name || 'Food')}${qty && qty !== 1 ? ' × ' + qty : ''}</span><span>${cal.toLocaleString()} calories</span></div>`;
+         }).join('') : '';
+       });
+     }
+     document.querySelectorAll('[data-meals-card]').forEach(card => {
+       card.querySelector('[data-meals-prev]').addEventListener('click', () => { MEALS.day = shiftDay(MEALS.day || todayStr(), -1); renderMeals(); });
+       card.querySelector('[data-meals-next]').addEventListener('click', () => {
+         const next = shiftDay(MEALS.day || todayStr(), 1);
+         if (next <= todayStr()) { MEALS.day = next; renderMeals(); }
+       });
+       card.querySelector('[data-meals-log]').addEventListener('click', () => openLogFood());
+       card.querySelector('[data-meals-grid]').addEventListener('click', (e) => {
+         const tile = e.target.closest('[data-meal-id]');
+         if (tile) openMealDetail(tile.dataset.mealId);
+       });
+     });
+
+     // ---- Log food: take or upload photos of one meal (up to MEAL_MAX_PHOTOS), remove any before logging
+     var MEAL_MAX_PHOTOS = 6; // the server's LIMITS.maxPhotos
+     var MEAL_ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+     function openLogFood() {
+       if (!mealsOn()) { showMobileFoodMenu(); return; }
+       mealsPending = [];
+       document.getElementById('logMealNote').value = '';
+       const date = document.getElementById('logMealDate');
+       date.value = todayStr(); date.max = todayStr();
+       document.getElementById('logMealSubmit').disabled = false;
+       setLogMealStatus('');
+       showLogMealStep();
+       document.getElementById('logMealModal').classList.remove('hidden');
+     }
+     function hideLogMeal() { document.getElementById('logMealModal').classList.add('hidden'); mealsPending = null; }
+     // The pick screen (Take photo / Upload photos) until there's a photo, then every photo picked, the note and the day.
+     function showLogMealStep() {
+       const has = !!(mealsPending && mealsPending.length);
+       document.getElementById('logMealPick').classList.toggle('hidden', has);
+       document.getElementById('logMealReview').classList.toggle('hidden', !has);
+       document.getElementById('logMealSavedFood').classList.toggle('hidden', has);
+       document.getElementById('logMealSubtitle').textContent = has
+         ? 'Looks good? Log it and Claude works out what\'s in it and the calories.'
+         : 'Take a picture of your meal. Claude works out what\'s in it and the calories.';
+       if (has) renderLogMealPhotos();
+     }
+     function renderLogMealPhotos() {
+       const n = mealsPending.length;
+       let html = mealsPending.map((p, i) => `<div class="meal-pic" role="listitem"><img src="${mealEsc(p.thumb)}" alt="Photo ${i + 1}">` +
+         (n > 1 ? `<span class="meal-pic-num" aria-hidden="true">${i + 1}</span>` : '') +
+         `<button type="button" class="meal-pic-remove" data-remove="${i}" aria-label="Remove photo ${i + 1}">${MEAL_ICON_X}</button></div>`).join('');
+       if (n < MEAL_MAX_PHOTOS) {
+         html += '<label class="meal-pic meal-pic-add" role="listitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
+           '<span>Add photo</span><input type="file" accept="image/*" multiple id="logMealAdd" /></label>';
+       }
+       document.getElementById('logMealPhotos').innerHTML = html;
+       const add = document.getElementById('logMealAdd');
+       if (add) add.addEventListener('change', onMealPhotoPicked);
+       document.getElementById('logMealPhotosHint').textContent = n >= MEAL_MAX_PHOTOS
+         ? `That's ${MEAL_MAX_PHOTOS} photos, the most for one meal. Claude looks at all of them together.`
+         : n === 1 ? 'Add another angle, the label or the menu if it helps. Claude looks at all the photos together.'
+         : `${n} photos of the same meal. Claude looks at all of them together.`;
+     }
+     function setLogMealStatus(text, kind) {
+       const el = document.getElementById('logMealStatus');
+       el.innerHTML = text ? `<div class="${kind === 'error' ? 'error-message' : 'math'}">${kind === 'busy' ? '<i class="spin dark"></i>' : ''}${mealEsc(text)}</div>` : '';
+     }
+     function decodePhoto(file) {
+       const viaImg = () => new Promise((ok, fail) => {
+         const url = URL.createObjectURL(file);
+         const img = new Image();
+         img.onload = () => { ok(img); setTimeout(() => URL.revokeObjectURL(url), 2000); };
+         img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('decode')); };
+         img.src = url;
+       });
+       if (!window.createImageBitmap) return viaImg();
+       return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(viaImg);
+     }
+     function photoToJpeg(src, sx, sy, sw, sh, w, h, quality) {
+       const c = document.createElement('canvas');
+       c.width = w; c.height = h;
+       const ctx = c.getContext('2d');
+       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); // PNGs with see-through parts
+       ctx.imageSmoothingQuality = 'high';
+       ctx.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
+       return c.toDataURL('image/jpeg', quality);
+     }
+     // At most 1568px on the long side (what Claude reads best) plus a 480px square for the day view.
+     async function prepareMealPhoto(file) {
+       const img = await decodePhoto(file);
+       const W = img.width || img.naturalWidth, H = img.height || img.naturalHeight;
+       if (!W || !H) throw new Error('decode');
+       const scale = Math.min(1, 1568 / Math.max(W, H));
+       const full = photoToJpeg(img, 0, 0, W, H, Math.round(W * scale), Math.round(H * scale), 0.85);
+       const side = Math.min(W, H), t = Math.min(480, side);
+       const thumb = photoToJpeg(img, (W - side) / 2, (H - side) / 2, side, side, t, t, 0.8);
+       if (img.close) img.close();
+       return { full, thumb };
+     }
+     // Take photo gives one picture; Upload photos and Add photo can give several. Each is added to this meal's photos.
+     async function onMealPhotoPicked(e) {
+       const input = e.target, files = Array.from((input.files) || []);
+       input.value = ''; // picking the same photo again still fires
+       if (!files.length) return;
+       if (!Array.isArray(mealsPending)) mealsPending = [];
+       const list = mealsPending;
+       const take = files.slice(0, Math.max(0, MEAL_MAX_PHOTOS - list.length));
+       const btn = document.getElementById('logMealSubmit');
+       btn.disabled = true;
+       let failed = 0;
+       for (let i = 0; i < take.length; i++) {
+         setLogMealStatus(take.length > 1 ? `Getting your photos ready… (${i + 1} of ${take.length})` : 'Getting your photo ready…', 'busy');
+         try {
+           const p = await prepareMealPhoto(take[i]);
+           if (mealsPending !== list) return; // the screen was closed meanwhile
+           if (list.length < MEAL_MAX_PHOTOS) list.push(p);
+         } catch (err) { failed += 1; }
+       }
+       if (mealsPending !== list) return;
+       btn.disabled = false;
+       const notes = [];
+       if (failed) notes.push(take.length === 1 ? 'That photo couldn\'t be opened here. Try a JPEG or PNG, or take a new photo.'
+         : `${failed} of those photos couldn't be opened here. Try JPEG or PNG photos.`);
+       const left = files.length - take.length;
+       if (left > 0) notes.push(`One meal can have up to ${MEAL_MAX_PHOTOS} photos, so ${left === 1 ? '1 photo was' : left + ' photos were'} left out.`);
+       showLogMealStep();
+       setLogMealStatus(notes.join(' '), notes.length ? 'error' : '');
+     }
+     document.getElementById('logMealPhotos').addEventListener('click', (e) => {
+       const b = e.target.closest('[data-remove]');
+       if (!b || !Array.isArray(mealsPending)) return;
+       const i = Number(b.dataset.remove);
+       mealsPending.splice(i, 1);
+       setLogMealStatus('');
+       showLogMealStep();
+       // Keep the keyboard where it was: the next photo's remove button, else the previous one.
+       const next = document.querySelector(`#logMealPhotos [data-remove="${Math.min(i, mealsPending.length - 1)}"]`);
+       if (next) next.focus();
+     });
+     async function submitLogMeal() {
+       if (!mealsPending || !mealsPending.length) return;
+       const btn = document.getElementById('logMealSubmit');
+       const date = document.getElementById('logMealDate').value || todayStr();
+       if (date > todayStr()) { setLogMealStatus('Pick today or an earlier day.', 'error'); return; }
+       btn.disabled = true;
+       const n = mealsPending.length;
+       setLogMealStatus(n > 1 ? `Saving your ${n} photos on the Mac…` : 'Saving your photo on the Mac…', 'busy');
+       try {
+         const r = await mealsApi.call('POST', 'meals', {
+           date,
+           eatenAt: date === todayStr() ? new Date().toISOString() : new Date(date + 'T12:00:00').toISOString(),
+           note: document.getElementById('logMealNote').value.trim(),
+           photos: mealsPending.map(p => ({ photo: p.full.split(',')[1], thumb: p.thumb.split(',')[1] })),
+         });
+         MEALS.list.push(r.meal);
+         MEALS.day = date;
+         hideLogMeal();
+         updateCharts();
+         scheduleMealsPoll();
+       } catch (err) {
+         btn.disabled = false;
+         setLogMealStatus((err && err.message) || 'The photo couldn\'t be saved. Please try again.', 'error');
+       }
+     }
+     document.getElementById('logMealCamera').addEventListener('change', onMealPhotoPicked);
+     document.getElementById('logMealUpload').addEventListener('change', onMealPhotoPicked);
+     document.getElementById('logMealSubmit').addEventListener('click', submitLogMeal);
+     document.getElementById('logMealNote').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitLogMeal(); } });
+     document.getElementById('closeLogMeal').addEventListener('click', hideLogMeal);
+     document.getElementById('logMealSavedFood').addEventListener('click', () => { hideLogMeal(); showMobileFoodMenu(); });
+
+     // ---- One meal: its photos, the name, ingredients and calories Claude found; edit them, analyze again, delete
+     var mealDetailPhotoN = 1, mealEditing = false;
+     function openMealDetail(id) {
+       const m = MEALS.list.find(x => x.id === id);
+       if (!m) return;
+       MEALS.open = id;
+       mealDetailPhotoN = 1;
+       document.getElementById('mealDetailStatus').innerHTML = '';
+       setMealEditing(m.status === 'failed'); // a photo Claude couldn't read opens straight into typing the calories
+       fillMealDetail(true);
+       document.getElementById('mealDetailModal').classList.remove('hidden');
+     }
+     function mealItemsSum(items) { return items.reduce((t, it) => t + (Math.round(Number(it.calories)) || 0), 0); }
+     function fillMealDetail(first) {
+       const m = MEALS.list.find(x => x.id === MEALS.open);
+       if (!m) { closeMealDetail(); return; }
+       const count = mealPhotoCount(m);
+       if (mealDetailPhotoN > count) mealDetailPhotoN = 1;
+       const photo = document.getElementById('mealDetailPhoto');
+       const url = mealPhotoUrl(m, false, mealDetailPhotoN);
+       if (photo.getAttribute('src') !== url) photo.src = url;
+       photo.alt = (m.title ? 'Photo: ' + m.title : 'Meal photo') + (count > 1 ? ` (${mealDetailPhotoN} of ${count})` : '');
+       const thumbs = document.getElementById('mealDetailThumbs');
+       thumbs.classList.toggle('hidden', count < 2);
+       const thumbsKey = count > 1 ? m.id + ':' + count + ':' + mealDetailPhotoN : '';
+       if (thumbs.dataset.key !== thumbsKey) {
+         thumbs.dataset.key = thumbsKey;
+         thumbs.innerHTML = count < 2 ? '' : Array.from({ length: count }, (_, i) =>
+           `<button type="button" class="meal-thumb" data-photo-n="${i + 1}" aria-label="Show photo ${i + 1} of ${count}" aria-current="${i + 1 === mealDetailPhotoN}">` +
+           `<img src="${mealEsc(mealPhotoUrl(m, true, i + 1))}" alt="" loading="lazy" decoding="async"></button>`).join('');
+       }
+       document.getElementById('mealDetailTitle').textContent =
+         m.status === 'done' ? (m.title || 'Meal') : m.status === 'waiting' ? 'Waiting for Claude' : 'Claude couldn\'t read this photo';
+       document.getElementById('mealDetailWhen').textContent = `${mealDayLabel(m.date)}, ${mealTime(m.eatenAt)}` + (m.note ? ` · “${m.note}”` : '');
+       const cal = document.getElementById('mealDetailCalories');
+       if (m.status === 'done') {
+         const tag = m.caloriesEdited ? 'You set this' : (m.confidence ? `Claude: ${m.confidence} confidence` : '');
+         cal.innerHTML = `<div class="meal-big"><strong>${(Number(m.calories) || 0).toLocaleString()}</strong><span class="meal-big-unit">calories</span>${tag ? `<span class="meal-tag">${mealEsc(tag)}</span>` : ''}</div>`;
+       } else if (m.status === 'waiting') {
+         cal.innerHTML = `<div class="meal-wait"><i class="spin dark"></i><span>${mealEsc(mealWaitText())}</span></div>`;
+       } else {
+         cal.innerHTML = `<div class="meal-wait"><span>${mealEsc(m.error || 'Claude couldn\'t read this photo.')} Type the calories below, or analyze it again.</span></div>`;
+       }
+       // Ingredients: name and amount on the left, calories on the right, and the total (their sum) when there are several.
+       const items = m.status === 'done' && Array.isArray(m.items) ? m.items : [];
+       document.getElementById('mealDetailItems').innerHTML = !items.length ? '' :
+         `<li class="meal-items-head"><span>${items.length === 1 ? 'Ingredient' : items.length + ' ingredients'}</span><span>Calories</span></li>` +
+         items.map(it => `<li><span>${mealEsc(it.name)}${it.amount ? `<span class="portion">${mealEsc(it.amount)}</span>` : ''}</span><span class="meal-item-cal">${(Number(it.calories) || 0).toLocaleString()}</span></li>`).join('') +
+         (items.length > 1 ? `<li class="meal-items-total"><span>Total</span><span class="meal-item-cal">${mealItemsSum(items).toLocaleString()}</span></li>` : '');
+       document.getElementById('mealDetailComment').textContent = m.status === 'done' && !m.caloriesEdited ? (m.comment || '') : '';
+       document.getElementById('mealDetailAgain').classList.toggle('hidden', m.status === 'waiting');
+       if (mealEditing && first) fillMealEdit(m);
+     }
+     function closeMealDetail() { MEALS.open = null; setMealEditing(false); document.getElementById('mealDetailModal').classList.add('hidden'); }
+     function setMealDetailStatus(text, kind) {
+       document.getElementById('mealDetailStatus').innerHTML = text ? `<div class="${kind === 'error' ? 'error-message' : 'math'}">${mealEsc(text)}</div>` : '';
+     }
+     function replaceMeal(meal) {
+       const i = MEALS.list.findIndex(x => x.id === meal.id);
+       if (i >= 0) MEALS.list[i] = meal; else MEALS.list.push(meal);
+       updateCharts();
+       fillMealDetail(true);
+       scheduleMealsPoll();
+     }
+     document.getElementById('mealDetailThumbs').addEventListener('click', (e) => {
+       const b = e.target.closest('[data-photo-n]');
+       if (!b) return;
+       mealDetailPhotoN = Number(b.dataset.photoN) || 1;
+       fillMealDetail();
+       const again = document.querySelector(`#mealDetailThumbs [data-photo-n="${mealDetailPhotoN}"]`);
+       if (again) again.focus();
+     });
+
+     // ---- Edit one meal: its name and ingredients (name, amount, calories each). With ingredients, the total is their
+     // sum (the server recomputes it too); with none, the total is typed.
+     function setMealEditing(on) {
+       mealEditing = !!on;
+       document.getElementById('mealEdit').classList.toggle('hidden', !mealEditing);
+       document.getElementById('mealDetailRead').classList.toggle('hidden', mealEditing);
+       document.getElementById('mealDetailEdit').classList.toggle('hidden', mealEditing);
+     }
+     function fillMealEdit(m) {
+       document.getElementById('mealEditName').value = m.title || '';
+       const items = Array.isArray(m.items) ? m.items : [];
+       renderMealEditRows(items.map(it => ({ name: it.name || '', amount: it.amount || '', calories: it.calories ?? '' })));
+       document.getElementById('mealEditTotal').value = m.status === 'done' && !items.length ? String(m.calories ?? '') : '';
+     }
+     function renderMealEditRows(rows) {
+       document.getElementById('mealEditItems').innerHTML = rows.length ? rows.map((r, i) => `<div class="meal-edit-row" role="listitem">` +
+         `<input class="ing-name" type="text" maxlength="80" autocomplete="off" placeholder="Ingredient, e.g. White rice" aria-label="Ingredient ${i + 1}: name" value="${mealEsc(r.name)}">` +
+         `<input class="ing-amount" type="text" maxlength="60" autocomplete="off" placeholder="Amount, e.g. 1 cup" aria-label="Ingredient ${i + 1}: amount" value="${mealEsc(r.amount)}">` +
+         `<span class="ing-cal-wrap"><input class="ing-cal" type="number" inputmode="numeric" min="0" max="10000" step="1" aria-label="Ingredient ${i + 1}: calories" value="${mealEsc(r.calories)}"><span class="ing-unit" aria-hidden="true">cal</span></span>` +
+         `<button type="button" class="ing-del" data-del="${i}" aria-label="Remove ingredient ${i + 1}${r.name ? ' (' + mealEsc(r.name) + ')' : ''}">${MEAL_ICON_X}</button></div>`).join('')
+         : '<div class="meal-edit-empty">No ingredients listed. Type the total below, or add the ingredients one by one.</div>';
+       document.getElementById('mealEditTotalField').classList.toggle('hidden', rows.length > 0);
+       updateMealEditSum();
+     }
+     function readMealEditRows() {
+       return Array.from(document.querySelectorAll('#mealEditItems .meal-edit-row')).map(row => ({
+         name: row.querySelector('.ing-name').value.trim(),
+         amount: row.querySelector('.ing-amount').value.trim(),
+         calories: row.querySelector('.ing-cal').value.trim(),
+       }));
+     }
+     function updateMealEditSum() {
+       const all = readMealEditRows(), rows = all.filter(r => r.name || r.amount || r.calories !== ''); // blank rows don't count
+       document.getElementById('mealEditSum').innerHTML = !all.length ? '' :
+         `<span>Total of ${rows.length} ingredient${rows.length === 1 ? '' : 's'}</span><span><strong>${Math.max(0, mealItemsSum(rows)).toLocaleString()}</strong> calories</span>`;
+     }
+     document.getElementById('mealDetailEdit').addEventListener('click', () => {
+       const m = MEALS.list.find(x => x.id === MEALS.open);
+       if (!m) return;
+       setMealDetailStatus('');
+       setMealEditing(true);
+       fillMealEdit(m);
+       document.getElementById('mealEditName').focus();
+     });
+     document.getElementById('mealEditCancel').addEventListener('click', () => {
+       setMealDetailStatus('');
+       setMealEditing(false);
+       fillMealDetail();
+     });
+     document.getElementById('mealEditItems').addEventListener('input', updateMealEditSum);
+     document.getElementById('mealEditItems').addEventListener('click', (e) => {
+       const b = e.target.closest('[data-del]');
+       if (!b) return;
+       const i = Number(b.dataset.del);
+       const rows = readMealEditRows();
+       rows.splice(i, 1);
+       renderMealEditRows(rows);
+       const next = document.querySelector(`#mealEditItems [data-del="${Math.min(i, rows.length - 1)}"]`);
+       (next || document.getElementById('mealEditAdd')).focus();
+     });
+     document.getElementById('mealEditAdd').addEventListener('click', () => {
+       const rows = readMealEditRows();
+       rows.push({ name: '', amount: '', calories: '' });
+       renderMealEditRows(rows);
+       const names = document.querySelectorAll('#mealEditItems .ing-name');
+       names[names.length - 1].focus();
+     });
+     document.getElementById('mealEditTotal').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('mealEditSave').click(); });
+     document.getElementById('mealEditSave').addEventListener('click', async () => {
+       const m = MEALS.list.find(x => x.id === MEALS.open);
+       if (!m) return;
+       const rows = readMealEditRows().filter(r => r.name || r.amount || r.calories !== ''); // blank rows are dropped
+       for (let i = 0; i < rows.length; i++) {
+         const r = rows[i], n = Number(r.calories);
+         if (!r.name) { setMealDetailStatus(`Ingredient ${i + 1} needs a name.`, 'error'); return; }
+         if (r.calories === '' || !Number.isFinite(n) || n < 0 || n > 10000) { setMealDetailStatus(`Enter calories from 0 to 10,000 for ${r.name}.`, 'error'); return; }
+       }
+       const body = {};
+       const name = document.getElementById('mealEditName').value.trim();
+       if (name && name !== m.title) body.title = name;
+       const items = rows.map(r => ({ name: r.name, amount: r.amount, calories: Math.round(Number(r.calories)) }));
+       const before = (Array.isArray(m.items) ? m.items : []).map(it => ({ name: it.name, amount: it.amount || '', calories: Number(it.calories) || 0 }));
+       if (JSON.stringify(items) !== JSON.stringify(before)) body.items = items;
+       if (!items.length) {
+         const raw = document.getElementById('mealEditTotal').value.trim(), n = Number(raw);
+         if (raw !== '') {
+           if (!Number.isFinite(n) || n < 0 || n > 20000) { setMealDetailStatus('Enter calories from 0 to 20,000.', 'error'); return; }
+           if (m.status !== 'done' || Math.round(n) !== m.calories || body.items) body.calories = Math.round(n);
+         } else if (m.status === 'done' && body.items) { setMealDetailStatus('Type the total calories, or add the ingredients.', 'error'); return; }
+         else if (m.status !== 'done' && !body.title) { setMealDetailStatus('Type the calories, or add the ingredients.', 'error'); return; }
+       }
+       if (!Object.keys(body).length) { setMealEditing(false); fillMealDetail(); setMealDetailStatus(''); return; }
+       const btn = document.getElementById('mealEditSave');
+       btn.disabled = true;
+       try {
+         const r = await mealsApi.call('PATCH', 'meals/' + encodeURIComponent(m.id), body);
+         setMealEditing(false);
+         replaceMeal(r.meal);
+         setMealDetailStatus('Saved.');
+       } catch (err) { setMealDetailStatus(err.message, 'error'); }
+       finally { btn.disabled = false; }
+     });
+
+     document.getElementById('mealDetailAgain').addEventListener('click', async () => {
+       try {
+         const r = await mealsApi.call('POST', 'meals/' + encodeURIComponent(MEALS.open) + '/analyze', {});
+         setMealEditing(false);
+         replaceMeal(r.meal);
+         setMealDetailStatus('');
+       } catch (err) { setMealDetailStatus(err.message, 'error'); }
+     });
+     document.getElementById('mealDetailDelete').addEventListener('click', async () => {
+       const id = MEALS.open;
+       const m = MEALS.list.find(x => x.id === id);
+       if (!confirm(m && mealPhotoCount(m) > 1 ? `Delete this meal and its ${mealPhotoCount(m)} photos?` : 'Delete this meal and its photo?')) return;
+       try {
+         await mealsApi.call('DELETE', 'meals/' + encodeURIComponent(id));
+         MEALS.list = MEALS.list.filter(x => x.id !== id);
+         closeMealDetail();
+         updateCharts();
+       } catch (err) { setMealDetailStatus(err.message, 'error'); }
+     });
+     document.getElementById('closeMealDetail').addEventListener('click', closeMealDetail);
+
+     // ===== Grocery List (under Calorie Deficit) =====
+     // Things to buy, each with a picture: an uploaded photo or an image link (the same picture store as workouts and
+     // foods, users/{uid}/images), or else an emoji from its name. Every item ever added stays in groceryItems, so it
+     // goes back on the list with one tap, its amount and picture kept ("Your items" in Add item). groceryList is the
+     // list now (item ids). Both are saved with the rest of the person's data (saveUserData), on Firebase or the Mac.
+     var GROCERY_MAX_ITEMS = 500, groceryEditId = null;
+     // The food emoji for the name; a cart for anything the food list doesn't know (pickEmoji's catch-all is 🍽️).
+     function groceryEmoji(name) { const e = name ? pickEmoji(name) : ''; return e && e !== '🍽️' ? e : '🛒'; }
+     function groceryPicHtml(item) {
+       const emoji = groceryEmoji(item.name);
+       const src = imageSrcFor(item.imageUrl);
+       return `<span class="grocery-pic" data-emoji="${escapeHtmlAttr(emoji)}" aria-hidden="true">` +
+         (src ? `<img src="${escapeHtmlAttr(src)}" alt="" loading="lazy" decoding="async">` : mealEsc(emoji)) + '</span>';
+     }
+     // A picture link that no longer loads shows the emoji instead (errors don't bubble, so this listens on capture).
+     function groceryPicFallback(e) {
+       const img = e.target, box = img && img.parentElement;
+       if (img && img.tagName === 'IMG' && box && box.classList.contains('grocery-pic')) box.textContent = box.dataset.emoji || '🛒';
+     }
+     function renderGrocery() {
+       const items = groceryList.map(id => groceryItems[id]).filter(Boolean);
+       document.querySelectorAll('[data-grocery-card]').forEach(card => {
+         card.querySelector('[data-grocery-sub]').textContent = items.length ? `${items.length} item${items.length === 1 ? '' : 's'} to buy` : 'Nothing on your list';
+         card.querySelector('[data-grocery-list]').innerHTML = items.length ? items.map(it => '<li class="grocery-row">' +
+           `<button type="button" class="grocery-open" data-grocery-edit="${escapeHtmlAttr(it.id)}" aria-label="${escapeHtmlAttr('Edit ' + it.name)}">${groceryPicHtml(it)}` +
+           `<span class="grocery-text"><span class="grocery-name">${mealEsc(it.name)}</span><span class="grocery-amount">${mealEsc(it.amount || '')}</span></span></button>` +
+           `<button type="button" class="grocery-remove" data-grocery-remove="${escapeHtmlAttr(it.id)}" aria-label="${escapeHtmlAttr('Remove ' + it.name + ' from the list')}">${MEAL_ICON_X}</button></li>`).join('')
+           : '<li class="grocery-empty">Your list is empty. Tap <b>Add item</b> to start one.</li>';
+       });
+       if (!document.getElementById('groceryAddModal').classList.contains('hidden')) renderGroceryPick();
+     }
+     function saveGrocery() { renderGrocery(); saveUserData(); }
+     function groceryFindByName(name, exceptId) {
+       const n = String(name).trim().toLowerCase();
+       return Object.values(groceryItems).find(it => it.id !== exceptId && String(it.name).trim().toLowerCase() === n);
+     }
+     function groceryPutOnList(id) {
+       const it = groceryItems[id];
+       if (!it) return false;
+       it.timesAdded = (Number(it.timesAdded) || 0) + 1;
+       it.lastAdded = new Date().toISOString();
+       if (!groceryList.includes(id)) groceryList.push(id);
+       return true;
+     }
+     function groceryPictureOk(url) { return !url || url.startsWith(IMAGE_REF) || /^https?:\/\/\S+$/i.test(url); }
+     document.querySelectorAll('[data-grocery-card]').forEach(card => {
+       card.addEventListener('error', groceryPicFallback, true);
+       card.querySelector('[data-grocery-add]').addEventListener('click', openGroceryAdd);
+       card.querySelector('[data-grocery-list]').addEventListener('click', (e) => {
+         const rm = e.target.closest('[data-grocery-remove]');
+         if (rm) {
+           // Off the list, but kept in "Your items" for next time.
+           const i = groceryList.indexOf(rm.dataset.groceryRemove);
+           if (i >= 0) groceryList.splice(i, 1);
+           saveGrocery();
+           const left = card.querySelectorAll('[data-grocery-remove]');
+           (left[Math.min(Math.max(i, 0), left.length - 1)] || card.querySelector('[data-grocery-add]')).focus();
+           return;
+         }
+         const ed = e.target.closest('[data-grocery-edit]');
+         if (ed) openGroceryEdit(ed.dataset.groceryEdit);
+       });
+     });
+
+     // ---- Add item: a saved item with one tap, or a new one
+     function openGroceryAdd() {
+       document.getElementById('grocerySearch').value = '';
+       document.getElementById('groceryNewName').value = '';
+       document.getElementById('groceryNewAmount').value = '';
+       setImageField('groceryNewImageUrl', '');
+       setGroceryAddStatus('');
+       // "Your items" and "New item" start closed every time (tap a title to open it).
+       document.getElementById('groceryPickSection').open = false;
+       document.getElementById('groceryNewSection').open = false;
+       renderGroceryPick();
+       document.getElementById('groceryAddModal').classList.remove('hidden');
+     }
+     function closeGroceryAdd() { setGroceryAddStatus(''); document.getElementById('groceryAddModal').classList.add('hidden'); }
+     // "Added Milk." shows for about a second, then fades; a problem ("Type a name…") stays until it's fixed.
+     var groceryStatusTimer = null;
+     function setGroceryAddStatus(text, kind) {
+       clearTimeout(groceryStatusTimer);
+       const box = document.getElementById('groceryAddStatus');
+       box.innerHTML = text ? `<div class="${kind === 'error' ? 'error-message' : 'math'}">${mealEsc(text)}</div>` : '';
+       if (!text || kind === 'error') return;
+       groceryStatusTimer = setTimeout(() => {
+         const note = box.firstElementChild;
+         if (!note) return;
+         note.classList.add('fading');
+         groceryStatusTimer = setTimeout(() => { box.innerHTML = ''; }, 260);
+       }, 1000);
+     }
+     // Saved items that aren't on the list, most often added first; the search box narrows them by name or note.
+     function renderGroceryPick() {
+       const all = Object.values(groceryItems);
+       document.getElementById('groceryPickSection').classList.toggle('hidden', !all.length);
+       document.getElementById('groceryAddSubtitle').textContent = all.length
+         ? 'Tap something you\'ve added before, or add a new item.' : 'Add your first item. Next time it\'s one tap away.';
+       if (!all.length) return;
+       const raw = document.getElementById('grocerySearch').value.trim(), q = raw.toLowerCase();
+       const off = all.filter(it => !groceryList.includes(it.id))
+         .filter(it => !q || String(it.name).toLowerCase().includes(q) || String(it.amount || '').toLowerCase().includes(q))
+         .sort((a, b) => (Number(b.timesAdded) || 0) - (Number(a.timesAdded) || 0) || String(b.lastAdded || '').localeCompare(String(a.lastAdded || '')) ||
+           String(a.name).localeCompare(String(b.name)));
+       let html = off.length ? off.map(it => `<button type="button" class="grocery-tile" role="listitem" data-grocery-pick="${escapeHtmlAttr(it.id)}" ` +
+           `aria-label="${escapeHtmlAttr('Add ' + it.name + (it.amount ? ', ' + it.amount : ''))}">${groceryPicHtml(it)}` +
+           `<span class="grocery-tile-name">${mealEsc(it.name)}</span><span class="grocery-tile-amount">${mealEsc(it.amount || '')}</span></button>`).join('')
+         : `<div class="grocery-pick-empty">${q ? 'None of your items match.' : 'Everything you\'ve added before is already on the list.'}</div>`;
+       if (q && !groceryFindByName(raw)) html += `<button type="button" class="ghost grocery-pick-new" data-grocery-new-from-search>Add “${mealEsc(raw)}” as a new item</button>`;
+       document.getElementById('groceryPick').innerHTML = html;
+       const ready = all.filter(it => !groceryList.includes(it.id)).length; // shown on the closed "Your items" title
+       document.getElementById('groceryPickCount').textContent = ready ? `· ${ready}` : '';
+     }
+     document.getElementById('grocerySearch').addEventListener('input', renderGroceryPick);
+     document.getElementById('groceryPick').addEventListener('error', groceryPicFallback, true);
+     document.getElementById('groceryPick').addEventListener('click', (e) => {
+       const tile = e.target.closest('[data-grocery-pick]');
+       if (tile) {
+         const it = groceryItems[tile.dataset.groceryPick];
+         if (it && groceryPutOnList(it.id)) { saveGrocery(); setGroceryAddStatus(`Added ${it.name}.`); }
+         return;
+       }
+       if (e.target.closest('[data-grocery-new-from-search]')) {
+         document.getElementById('groceryNewSection').open = true;
+         document.getElementById('groceryNewName').value = document.getElementById('grocerySearch').value.trim().slice(0, 60);
+         refreshImagePicker('groceryNewImageUrl');
+         document.getElementById('groceryNewAmount').focus();
+       }
+     });
+     document.getElementById('groceryNewAdd').addEventListener('click', () => {
+       const name = document.getElementById('groceryNewName').value.trim().slice(0, 60);
+       const amount = document.getElementById('groceryNewAmount').value.trim().slice(0, 60);
+       const imageUrl = imageFieldValue('groceryNewImageUrl');
+       if (!name) { setGroceryAddStatus('Type a name for the item.', 'error'); document.getElementById('groceryNewName').focus(); return; }
+       if (!groceryPictureOk(imageUrl)) { setGroceryAddStatus('A picture link starts with https://', 'error'); return; }
+       let it = groceryFindByName(name);
+       if (it) {
+         // Already one of your items: put it back on the list, with any new amount or picture typed here.
+         if (amount) it.amount = amount;
+         if (imageUrl) it.imageUrl = imageUrl;
+       } else {
+         if (Object.keys(groceryItems).length >= GROCERY_MAX_ITEMS) { setGroceryAddStatus(`You have ${GROCERY_MAX_ITEMS} saved items, the most there can be. Delete some you don't buy any more.`, 'error'); return; }
+         const id = 'g_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+         it = groceryItems[id] = { id, name, amount, imageUrl: imageUrl || '', timesAdded: 0, lastAdded: '' };
+       }
+       groceryPutOnList(it.id);
+       saveGrocery();
+       document.getElementById('groceryNewName').value = '';
+       document.getElementById('groceryNewAmount').value = '';
+       document.getElementById('grocerySearch').value = '';
+       setImageField('groceryNewImageUrl', '');
+       renderGroceryPick();
+       setGroceryAddStatus(`Added ${it.name}.`);
+     });
+     ['groceryNewName', 'groceryNewAmount'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => {
+       if (e.key === 'Enter') { e.preventDefault(); document.getElementById('groceryNewAdd').click(); }
+     }));
+     document.getElementById('closeGroceryAdd').addEventListener('click', closeGroceryAdd);
+     setupImagePicker('groceryNewImageUrl', () => groceryEmoji(document.getElementById('groceryNewName').value.trim()), null);
+     document.getElementById('groceryNewName').addEventListener('input', () => refreshImagePicker('groceryNewImageUrl'));
+
+     // ---- Edit a saved item (tap it on the list); the change is kept for next time
+     function openGroceryEdit(id) {
+       const it = groceryItems[id];
+       if (!it) return;
+       groceryEditId = id;
+       document.getElementById('groceryEditName').value = it.name;
+       document.getElementById('groceryEditAmount').value = it.amount || '';
+       setImageField('groceryEditImageUrl', it.imageUrl || '');
+       document.getElementById('groceryItemStatus').innerHTML = '';
+       document.getElementById('groceryItemModal').classList.remove('hidden');
+     }
+     function closeGroceryEdit() { groceryEditId = null; document.getElementById('groceryItemModal').classList.add('hidden'); }
+     function setGroceryItemStatus(text) {
+       document.getElementById('groceryItemStatus').innerHTML = text ? `<div class="error-message">${mealEsc(text)}</div>` : '';
+     }
+     document.getElementById('groceryEditSave').addEventListener('click', () => {
+       const it = groceryItems[groceryEditId];
+       if (!it) { closeGroceryEdit(); return; }
+       const name = document.getElementById('groceryEditName').value.trim().slice(0, 60);
+       const imageUrl = imageFieldValue('groceryEditImageUrl');
+       if (!name) { setGroceryItemStatus('Type a name for the item.'); return; }
+       if (groceryFindByName(name, it.id)) { setGroceryItemStatus(`You already have an item called ${name}.`); return; }
+       if (!groceryPictureOk(imageUrl)) { setGroceryItemStatus('A picture link starts with https://'); return; }
+       it.name = name;
+       it.amount = document.getElementById('groceryEditAmount').value.trim().slice(0, 60);
+       it.imageUrl = imageUrl || '';
+       saveGrocery();
+       closeGroceryEdit();
+     });
+     document.getElementById('groceryEditCancel').addEventListener('click', closeGroceryEdit);
+     document.getElementById('groceryEditForget').addEventListener('click', () => {
+       const it = groceryItems[groceryEditId];
+       if (!it) { closeGroceryEdit(); return; }
+       if (!confirm(`Delete ${it.name} from your items? It comes off the list too, and next time you'd type it again.`)) return;
+       delete groceryItems[it.id];
+       groceryList = groceryList.filter(id => id !== it.id);
+       saveGrocery(); // its uploaded picture is removed by syncImageStore once nothing uses it
+       closeGroceryEdit();
+     });
+     ['groceryEditName', 'groceryEditAmount'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => {
+       if (e.key === 'Enter') { e.preventDefault(); document.getElementById('groceryEditSave').click(); }
+     }));
+     setupImagePicker('groceryEditImageUrl', () => groceryEmoji(document.getElementById('groceryEditName').value.trim()), null);
+     document.getElementById('groceryEditName').addEventListener('input', () => refreshImagePicker('groceryEditImageUrl'));
 
      // Input event listeners for emoji matching
      document.getElementById('workoutName').addEventListener('input', updateWorkoutIcon);

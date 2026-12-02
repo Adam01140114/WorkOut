@@ -246,6 +246,8 @@
 
   window.firebase = {
     isLocalBackend: true,
+    // For the Mac-only parts of the app (meal photos): calls this server's /api/ with the app's headers.
+    localApi: { base: BASE, call },
     initializeApp(c) { config = c || null; return { name: '[DEFAULT]', options: c }; },
     auth: () => auth,
     firestore: () => firestore,

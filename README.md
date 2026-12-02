@@ -1,4 +1,8 @@
-# Smart Calorie Tracker
+# Fitness Tracker
+
+(Called "Smart Calorie Tracker" until Dec 1, 2026. Icon: `favicon.svg`, a dumbbell on the app's mint-to-blue
+gradient, with `favicon-32.png` and `apple-touch-icon.png` (180px, square) made from it for browsers and iPhones
+that need PNGs.)
 
 Live at https://adam01140114.github.io/WorkOut/ (GitHub Pages, `main` branch; data in Firebase) and at
 https://platnms-mac-mini.tail7f705f.ts.net/workout/ (the owner's Mac over Tailscale Funnel; data on the Mac, no Firebase).
@@ -15,7 +19,9 @@ serves the app's top-level files and replaces Firebase for that copy:
   and collection get) on top of the server's `/api/`. `index.html` itself has no Mac-specific code.
 - Accounts: email + password (scrypt), an HttpOnly, Secure, SameSite=Strict session cookie scoped to `/workout/api/`,
   180 days. Documents: the same `users/{uid}/...` paths as Firestore, in SQLite (`DATA_DIR`, default
-  `~/Documents/WorkOut-share/data/workout.db`), each account only its own (the same rule as `firestore.rules`).
+  `/Volumes/VCR Drive/WorkOut/data/workout.db`, on the Mac's 4.5 TB external drive since Dec 1, 2026), each account
+  only its own (the same rule as `firestore.rules`). If `DATA_DIR` is on a drive that isn't mounted, the server
+  doesn't start (it never creates the folder on the Mac's own disk); launchd retries every minute or so.
 - Public on the internet, so: at most 25 accounts (`MAX_ACCOUNTS`), 60 MB per account, 1 MB per document;
   sign-in limits per address (30 per 15 minutes) and per account (20 wrong passwords lock it for the hour); writes need
   the app's `X-Workout-Client` header; no CORS; only top-level app files are served.
@@ -23,6 +29,99 @@ serves the app's top-level files and replaces Firebase for that copy:
   email and password. If that works, the account's profile, progress and photos are copied to the Mac in one step,
   Firebase is signed out, and that account never contacts Firebase again.
 - Backups: a copy of the database per day in `DATA_DIR/backups`, the newest 14 kept.
+- If the copy at first sign-in doesn't work (it didn't for the owner on Dec 1, 2026), copy the account ahead of
+  time: `node server/firebase-to-mac.js someone@example.com` reads its Firebase data with the Mac's Firebase CLI
+  sign-in (no password) into `DATA_DIR/pending-imports/`; the first sign-up on the Mac with that email starts with
+  it ("Create one here"). Unused copies are ignored after 14 days. Test: `node test/pending-import-test.js`.
+
+### Meal photos (Log food on the Tailscale link)
+
+On the Mac copy, Log food opens a screen with **Take photo** (the phone's camera) and **Upload photos** (the photo
+library, several at once). A meal can have **up to 6 photos** of the same meal: other angles, the package label, the
+menu. After the first one, the screen shows every photo as a thumbnail with a remove button (✕), an **Add photo** tile
+(library or camera) and a hint; picking more than 6 keeps the first ones and says how many were left out.
+The phone shrinks each photo to 1568px on its long side plus a 480px square thumbnail, both JPEG, with an optional
+note ("large, cooked in butter") and the day. The Mac keeps them in `DATA_DIR/meals/{uid}/`: the first photo as
+`{id}.jpg` and `{id}-thumb.jpg`, photo n as `{id}-{n}.jpg` and `{id}-{n}-thumb.jpg`, with a row in the `meals` table
+(`photos` = how many; `server/meals.js`, routes under `/api/meals`). `POST /api/meals` takes
+`photos: [{photo, thumb}, ...]` (a page loaded before Dec 1, 2026 sends one `photo` + `thumb`, which still works);
+`GET /api/meals/{id}/photo?n=2[&size=thumb]` serves photo 2. One bad photo refuses the whole meal and leaves no files.
+
+Claude reads **all of a meal's photos together, in one request**, and answers with the dish's name, its
+**ingredients** (a specific name, an amount with a unit such as "1 cup (160 g)" or "4 oz", and calories each), a
+confidence and a short comment. A single food (a can of soda, a packaged bar) is one ingredient. The rules are
+`SYSTEM` and `SCHEMA` in `server/meal-ai.js`; they say several photos are the same meal (never counted twice) and
+that labels and menus give exact names and calories. **The total is always the sum of the ingredients**: the server
+recomputes it from them whatever total Claude wrote (`normalize()` in `meal-ai.js`, `cleanResult()` in `meals.js`).
+Ingredients are stored as JSON `[{name, amount, calories}]` in `meals.items`; meals from before Dec 1, 2026 may say
+`portion` instead of `amount`, and `view()` reads either.
+
+Claude is asked the first way that works:
+- **Claude Code, signed in once on the Mac** (`claude auth login`, the copy the Claude app keeps): the server asks it
+  right away, headless with the photos as images and the same JSON format (`server/claude-code.js`, Opus). This uses
+  the person's Claude plan, no API key. Shutter Cloud's categories and the BogoFlix recommendations use the same
+  sign-in.
+- A working Claude API key (`ANTHROPIC_API_KEY`, or the `ANTHROPIC_API_KEY=` line of the file named by
+  `ANTHROPIC_KEY_FILE`; launchd points that at FormStar's `tools/.env`): the server asks the API right away
+  (`server/meal-ai.js`, Claude Opus 5.5, structured JSON answer). A refused key isn't retried until it changes.
+- While neither works, photos are tried again every 5 minutes, and the scheduled task below still reads them.
+- Otherwise (not signed in, and no key or the key is refused, as it was on Dec 1, 2026) the photo waits for the **Meal photo
+  calories** scheduled task in the Claude app (every 15 minutes, 7am to midnight). It runs
+  `node server/meal-queue.js waiting` (each meal lists all its `photos`), looks at every photo of a meal, and
+  saves its answer (with `ingredients`) through `meal-queue.js save`.
+  The task's prompt is `~/.claude/scheduled-tasks/meal-photo-calories/SKILL.md`; the estimating rules live in
+  `meal-ai.js` (`SYSTEM`) so both ways use the same ones.
+
+The app checks back by itself while a meal is waiting. The **Meals** card (Nutrition tab, and on the desktop
+layout) shows a day at a time: one tile per meal (its first photo, its calories, "3 photos" when it has more), the
+day's total, and any saved foods logged that day ("Also logged"); arrows go to earlier days. Tapping a meal shows its
+photos (tap a thumbnail to see it big), the name, the ingredients (name, amount, calories) with the total, and
+Claude's comment. **Edit** changes the name and the ingredients: change any field, remove a line (✕), or **Add
+ingredient**; the total updates as you type and is saved as their sum. With no ingredients (older meals, or a photo
+Claude couldn't read, which opens straight into Edit) you type the total instead. A total typed over a list of
+ingredients is refused by the server (`PATCH /api/meals/{id}` with `calories` alone), so the two can't disagree.
+**Analyze again** asks Claude again with all the photos; **Delete meal** removes the meal and all its photos.
+Meal calories count as food eaten
+everywhere (`computeFoodCaloriesForDate`, the Meals card's day total, the Calorie Deficit card).
+
+Only the Mac's owner can log photos (`MEAL_OWNER_EMAILS`, comma-separated; if unset, the oldest account on the
+Mac), because a Claude session on this Mac looks at them. For other accounts, and on the GitHub Pages copy, the same
+card is called **Food** ("What you ate each day"): it shows the day's saved foods and its Log food opens the old
+saved-foods menu. The photo screen also links to that menu ("Log a saved food instead"). Limits: 6 photos a meal, 8 MB per
+photo and 24 MB a meal, 40 ingredients a meal, 80 meals a day, 20 GB per account, 200 Claude reads a day.
+
+The **My Foods** card (a food-calories line chart with "Show More" per food, and the Log food / Show Foods buttons)
+was removed on Dec 1, 2026 at the owner's request; the Nutrition tab is now Meals (or Food), Calorie Deficit, then
+Grocery List. Log food lives only on the Meals/Food card.
+
+Try the reader by hand (Claude Code if signed in, else the key):
+`node server/meal-ai.js plate.jpg label.jpg "note"` (every argument that is a file is a photo; the rest is the note).
+Checked for real on Dec 1, 2026 with a separate server copy and a throwaway account: 3 pictures (a bowl, a menu, a
+drink label) came back in 12 s as "Chicken burrito bowl with lemonade", 8 ingredients with amounts, 980 calories =
+their sum, the drink's 140 calories taken from its label.
+`server/` has its own `package.json` for `@anthropic-ai/sdk` (run `npm install` there after a fresh clone).
+
+### Grocery List (both copies)
+
+A **Grocery List** card sits under Calorie Deficit (Nutrition tab on phones; after the Calorie Deficit card on the
+desktop). Each row shows the item's picture, its name and an optional amount or note ("2 lb, the big tub"); ✕ takes
+it off the list and tapping it edits it. **Add item** opens "Add to grocery list", with two sections that start
+closed every time (tap a title to open it; "Your items · 3" shows how many are waiting). A green "Added Milk." note,
+with room above it, shows for about a second and fades; a problem ("Type a name…") stays until it's fixed.
+- **Your items**: everything added before that isn't on the list now, most often added first, as tiles with their
+  pictures. One tap puts an item back on the list with its amount and picture; the search box narrows them, and a
+  search that matches nothing offers "Add "…" as a new item" (which opens New item with the name filled in).
+- **New item**: a name, an amount or note, and a picture: an uploaded photo (cropped to a 256px square), an image link
+  (https://), or nothing, which shows the emoji for the name (🛒 for things that aren't food). Typing the name of a
+  saved item reuses it instead of making a copy.
+- Editing an item (tap it on the list) changes the saved item, so the change is there next time; **Delete from my
+  items** removes it from the list and the saved items (and its uploaded photo from the picture store).
+
+Data: `groceryItems` (id -> `{id, name, amount, imageUrl, timesAdded, lastAdded}`, every item ever added, at most
+500) and `groceryList` (item ids, in the order added), saved with the rest of the person's data in
+`users/{uid}/progress/data` (`saveUserData`), so it works the same on Firebase and on the Mac. Uploaded pictures are
+`img:<id>` references to `users/{uid}/images/{id}`, like workout and food pictures (`referencedImageIds` includes
+grocery items, so `syncImageStore` saves and cleans them up). Test: `node test/grocery-test.js`.
 
 ## Firebase (project `workout-b4051`, the GitHub Pages copy)
 
@@ -84,5 +183,10 @@ fails if the word "kcal" appears in `index.html`.
     node test/streak-calendar-test.js # streak calendar: workout days, runs, month totals, day details, months back, swipe (needs playwright-core)
     node test/local-server-test.js # the Mac server: files served, accounts, documents, who sees what, limits, backups
     node test/local-e2e-test.js   # the app through the Mac server in Chrome, and the one-time copy from Firebase (needs playwright-core)
+    node test/meals-test.js       # meal photos on the Mac server: 1-6 photos per meal, ?n=, ingredient edits (total = sum), older meals, the photos column, meal-queue.js, the drive check
+    node test/meal-ingredients-test.js # what Claude is sent: all photos in one request (Claude Code and the API, both stand-ins), ingredients, total = their sum
+    node test/meal-claude-code-test.js # meal photos read through Claude Code signed in on the Mac (stand-in program)
+    node test/grocery-test.js     # Grocery List in Chrome: add with photo/link/emoji, remove, one-tap reuse, search, edit, delete, reload, 320px, desktop (needs playwright-core)
+    node test/meals-e2e-test.js   # Log food in Chrome: several photos (remove, add, max 6), Meals card, photo strip, ingredients, Edit, older meals, desktop (needs playwright-core; SHOTS=dir saves screenshots)
 
 Run both before deploying rule or sign-in changes.

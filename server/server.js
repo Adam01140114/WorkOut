@@ -1,4 +1,4 @@
-// Smart Calorie Tracker: the Mac's own server for the Tailscale link (https://platnms-mac-mini.tail7f705f.ts.net/workout/,
+// Fitness Tracker (was Smart Calorie Tracker): the Mac's own server for the Tailscale link (https://platnms-mac-mini.tail7f705f.ts.net/workout/,
 // Funnel path /workout -> 127.0.0.1:7791; Funnel strips the /workout prefix).
 //
 // It does two jobs:
@@ -9,17 +9,23 @@
 //      and the app's documents (users/{uid}, users/{uid}/progress/data, users/{uid}/images/{id}) in SQLite.
 //      Each account can read and write only its own users/{uid}/... documents (the same rule as firestore.rules).
 //
+//   3. Meal photos under /api/meals (meals.js): Log food takes up to 6 photos of a meal, the Mac keeps them on the
+//      VCR Drive, and Claude reads them together for the dish, its ingredients and the calories (meal-ai.js through
+//      Claude Code or an API key, else the scheduled task via meal-queue.js).
+//
 // The GitHub Pages copy of the app is untouched and keeps using Firebase.
-// Run: node server/server.js   (PORT, HOST, DATA_DIR, APP_DIR, MAX_ACCOUNTS env vars). Tests: test/local-server-test.js
+// Run: node server/server.js   (PORT, HOST, DATA_DIR, APP_DIR, MAX_ACCOUNTS, ANTHROPIC_KEY_FILE, MEAL_OWNER_EMAILS
+// env vars). Tests: test/local-server-test.js, test/meals-test.js
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const { createMeals } = require('./meals');
 
 const APP_DIR = path.resolve(process.env.APP_DIR || path.join(__dirname, '..'));
-const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.env.HOME || '.', 'Documents', 'WorkOut-share', 'data'));
+const DATA_DIR = path.resolve(process.env.DATA_DIR || '/Volumes/VCR Drive/WorkOut/data');
 const PORT = +(process.env.PORT || 7791);
 const HOST = process.env.HOST || '127.0.0.1';
 const RATE_SCALE = Math.max(1, +(process.env.RATE_LIMIT_SCALE || 1));
@@ -35,6 +41,18 @@ const LIMITS = {
 const SESSION_COOKIE = 'wo_session';
 
 // ---------------------------------------------------------------- storage
+// Data on an external drive (/Volumes/...): if the drive isn't mounted, don't start (creating the folder would put
+// the data on the Mac's own disk instead). launchd starts the server again; wait a minute so the log stays short.
+const volume = DATA_DIR.match(/^\/Volumes\/[^/]+/);
+if (volume) {
+  let mounted = false;
+  try { mounted = fs.statSync(volume[0]).dev !== fs.statSync('/Volumes').dev; } catch { /* not there */ }
+  if (!mounted) {
+    console.error(new Date().toISOString(), `${volume[0]} isn't connected, so the server can't reach its data in ${DATA_DIR}. Trying again in a minute.`);
+    setTimeout(() => process.exit(78), 60_000);
+    return;
+  }
+}
 fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
 const db = new DatabaseSync(path.join(DATA_DIR, 'workout.db'));
 db.exec(`
@@ -91,7 +109,7 @@ function tx(fn) {
 function backup() {
   try {
     const dir = path.join(DATA_DIR, 'backups');
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { mode: 0o700 }); // never recursive: see the drive check above
     const file = path.join(dir, `workout-${new Date().toLocaleDateString('en-CA')}.db`); // local date, YYYY-MM-DD
     if (!fs.existsSync(file)) db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
     const old = fs.readdirSync(dir).filter(f => /^workout-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().slice(0, -LIMITS.backupsKept);
@@ -254,6 +272,36 @@ function checkQuota(uid, rel, text) {
   if (total > LIMITS.userBytes) throw new ApiError(413, 'resource-exhausted', 'This account is out of space on the Mac.');
 }
 
+// ---------------------------------------------------------------- meal photos
+// New photos are read right away by Claude Code (signed in on the Mac) or a Claude API key; with neither, they wait
+// for the scheduled Claude task (meal-queue.js). See meal-ai.js.
+let analyzeMeal = null;
+try { ({ analyzeMeal } = require('./meal-ai')); } catch (e) { log('meal reader off: could not load meal-ai.js:', e.message); }
+const meals = createMeals({ db, dataDir: DATA_DIR, log, ApiError, readJson, send, analyze: analyzeMeal });
+
+// ---------------------------------------------------------------- data waiting for a new account
+// server/firebase-to-mac.js copies an account's Firebase data to DATA_DIR/pending-imports/ ahead of time. The first
+// sign-up on the Mac with that email starts with it (no Firebase password needed). Ignored after 14 days.
+function pendingImportFile(email) { return path.join(DATA_DIR, 'pending-imports', sha256(email).slice(0, 32) + '.json'); }
+function readPendingImport(email) {
+  const file = pendingImportFile(email);
+  let data;
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+  if (!data || data.email !== email || !isPlainObject(data.docs) || !(Date.now() - Date.parse(data.createdAt) < 14 * 864e5)) return null;
+  const docs = [];
+  let total = 0;
+  for (const [rel, d] of Object.entries(data.docs)) {
+    if (!isRelDocPath(rel)) continue;
+    let text;
+    try { text = encodeDoc(d); } catch (e) { log('pending import: skipped', rel, '-', e.message); continue; }
+    total += Buffer.byteLength(text);
+    docs.push([rel, text]);
+  }
+  if (total > LIMITS.userBytes) { log('pending import is over the per-account limit, not used'); return null; }
+  return { file, docs };
+}
+function removePendingImport(email) { try { fs.unlinkSync(pendingImportFile(email)); } catch { /* none */ } }
+
 // ---------------------------------------------------------------- API
 async function api(req, res, route) {
   const ip = clientIp(req);
@@ -309,16 +357,19 @@ async function api(req, res, route) {
       }
       if (total > LIMITS.userBytes) throw new ApiError(413, 'resource-exhausted', 'That account has more data than the Mac allows per account.');
     }
+    const pending = importing ? null : readPendingImport(email);
+    if (pending) docs.push(...pending.docs);
     const pw = await hashPassword(password);
     const uid = crypto.randomBytes(14).toString('hex');
     const now = new Date().toISOString();
     tx(() => {
       if (SQL.userByEmail.get(email)) throw new ApiError(409, 'auth/email-already-in-use', 'There is already an account with that email on this Mac. Sign in instead.');
       if (SQL.countUsers.get().n >= LIMITS.maxAccounts) throw new ApiError(403, 'auth/operation-not-allowed', 'This Mac isn\'t taking new accounts.');
-      SQL.addUser.run(uid, email, pw, now, importing ? now : null);
+      SQL.addUser.run(uid, email, pw, now, importing || pending ? now : null);
       for (const [rel, text] of docs) SQL.putDoc.run(uid, rel, text, now);
     });
-    log(importing ? `account copied from Firebase (${docs.length} documents)` : 'account created', uid, 'from', ip);
+    removePendingImport(email);
+    log(importing ? `account copied from Firebase (${docs.length} documents)` : pending ? `account created with its Firebase data copied ahead of time (${docs.length} documents)` : 'account created', uid, 'from', ip);
     return send(res, 200, { user: { uid, email } }, { 'Set-Cookie': startSession(req, uid) });
   }
 
@@ -330,7 +381,8 @@ async function api(req, res, route) {
 
   if (route === 'auth/account' && req.method === 'DELETE') {
     const s = requireUser(req);
-    SQL.delUser.run(s.uid); // sessions and documents go with it (ON DELETE CASCADE)
+    SQL.delUser.run(s.uid); // sessions, documents and meals go with it (ON DELETE CASCADE)
+    meals.removeUser(s.uid);
     log('account deleted', s.uid);
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
@@ -361,6 +413,12 @@ async function api(req, res, route) {
       SQL.delDoc.run(s.uid, rel);
       return send(res, 200, { ok: true });
     }
+  }
+
+  if (route === 'meals' || route.startsWith('meals/')) {
+    const s = requireUser(req);
+    limit('user:' + s.uid, 600, 60_000, 'Too many requests. Wait a minute and try again.');
+    return meals.handle(req, res, route, s);
   }
 
   if (route.startsWith('list/') && req.method === 'GET') {
@@ -433,6 +491,7 @@ function handler(req, res) {
 function start(port = PORT, host = HOST) {
   SQL.purgeSessions.run(Date.now());
   backup();
+  meals.resume();
   setInterval(() => { SQL.purgeSessions.run(Date.now()); backup(); }, 6 * 3600_000).unref();
   const server = http.createServer(handler);
   server.headersTimeout = 20_000;

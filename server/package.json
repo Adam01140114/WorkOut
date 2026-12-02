@@ -1,0 +1,8 @@
+{
+  "name": "workout-mac-server",
+  "private": true,
+  "description": "The Mac's server for the Tailscale copy of the Fitness Tracker (see ../README.md).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  }
+}
