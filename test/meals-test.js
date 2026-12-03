@@ -79,7 +79,7 @@ const queue = (...args) => {
     check('the photo and thumbnail are kept in DATA_DIR/meals/<uid>/', fs.readFileSync(path.join(DATA, 'meals', uid, `${id}.jpg`)).equals(photo) && fs.readFileSync(path.join(DATA, 'meals', uid, `${id}-thumb.jpg`)).equals(thumb));
     let m = await waitFor(owner, id, 'done');
     check('Claude\'s answer is saved: calories, title, items', m && m.status === 'done' && m.calories === 640 && m.title === 'Test plate' && m.items.length === 3 && m.confidence === 'medium', m);
-    check('an app page from before several photos (one photo + thumb) still works: photos = 1', m.photos === 1 && /\(1 photo\)/.test(m.comment), m);
+    check('an app page from before several photos (one photo + thumb) still works: photos = 1', m.photos === 1 && /\(1 photo[,)]/.test(m.comment), m);
     check('each ingredient has a name, an amount and calories, and they add up to the total',
       m.items.every((it) => it.name && it.amount && Number.isInteger(it.calories)) && m.items.reduce((t, it) => t + it.calories, 0) === m.calories, m.items);
 
@@ -106,7 +106,7 @@ const queue = (...args) => {
     check('all 3 photos and thumbnails are kept, in order ({id}.jpg, {id}-2.jpg, {id}-3.jpg)', names.every((n, i) =>
       fs.readFileSync(path.join(DATA, 'meals', uid, `${idm}${n}.jpg`)).equals(pics[i]) && fs.readFileSync(path.join(DATA, 'meals', uid, `${idm}${n}-thumb.jpg`)).equals(pthumbs[i])));
     m = await waitFor(owner, idm, 'done');
-    check('Claude read all 3 photos in one request', m && m.status === 'done' && /\(3 photos\)/.test(m.comment), m);
+    check('Claude read all 3 photos in one request', m && m.status === 'done' && /\(3 photos[,)]/.test(m.comment), m);
     let served = [];
     for (const n of [1, 2, 3]) served.push(await owner('GET', `meals/${idm}/photo${n > 1 ? '?n=' + n : ''}`));
     check('each photo is served (?n=2, ?n=3)', served.every((x, i) => x.status === 200 && x.bytes.equals(pics[i])), served.map((x) => x.status));

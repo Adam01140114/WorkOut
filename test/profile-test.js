@@ -35,7 +35,7 @@ const STUB = `
     await page.route(/gstatic\.com\/firebasejs\//, (r) => r.fulfill({ contentType: 'text/javascript', body: /firebase-app-compat\.js/.test(r.request().url()) ? STUB : '' }));
     await page.goto(PAGE, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof userProfile !== 'undefined' && userProfile && document.getElementById('profileAge').value, null, { timeout: 15000 });
-    await page.click('.mobile-indicator:nth-child(3)');
+    await page.click('.mobile-indicator:nth-child(4)');
     await page.waitForTimeout(450);
     const form = () => page.evaluate(() => ({
       age: profileAge.value, ft: profileHeightFt.value, inch: profileHeightIn.value, weight: profileWeight.value,
@@ -54,7 +54,7 @@ const STUB = `
     await page.fill('#profileWeight', '170');
     check('changing a field turns Save on', (await form()).saveDisabled === false);
     await page.click('.mobile-indicator:nth-child(1)'); await page.waitForTimeout(450);
-    await page.click('.mobile-indicator:nth-child(3)'); await page.waitForTimeout(450);
+    await page.click('.mobile-indicator:nth-child(4)'); await page.waitForTimeout(450);
     check('switching tabs keeps an unsaved edit', (await form()).weight === '170');
 
     await page.click('#saveProfileDetails');

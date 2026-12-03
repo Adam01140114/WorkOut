@@ -31,7 +31,7 @@ const LIMITS = {
   mealBytes: 24_000_000,     // all photos of one meal together (a 1568px phone JPEG is about 0.3-1 MB)
   photoBytes: 8_000_000,
   thumbBytes: 600_000,
-  noteChars: 300,
+  noteChars: 600,            // room for the brand, the kind and how much (Dec 3, 2026; was 300)
   titleChars: 80,
   maxItems: 40,              // ingredients in one meal
   itemNameChars: 80,
@@ -83,12 +83,56 @@ function ownerUids(db) {
 
 const toInt = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
 
+// Where an ingredient's calories came from (Dec 3, 2026): Claude's "label", "note", "history" or "estimate", or
+// "you" when the person typed or changed them. Older ingredients have none.
+const SOURCES = ['label', 'note', 'history', 'estimate', 'you'];
+
 // One ingredient, trimmed. Accepts "amount" or the older "portion". Returns null when it has no name.
 function cleanItem(it) {
   if (!it || typeof it !== 'object') return null;
   const name = String(it.name || '').trim().slice(0, LIMITS.itemNameChars);
   if (!name) return null;
-  return { name, amount: String(it.amount ?? it.portion ?? '').trim().slice(0, LIMITS.itemAmountChars), calories: toInt(it.calories, LIMITS.itemCalories) };
+  const out = { name, amount: String(it.amount ?? it.portion ?? '').trim().slice(0, LIMITS.itemAmountChars), calories: toInt(it.calories, LIMITS.itemCalories) };
+  if (SOURCES.includes(it.source)) out.source = it.source;
+  return out;
+}
+
+// The person's past foods, for Claude: so a food they've had before (the same brand, the same kind) gets the
+// calories settled then instead of a new guess. One line per food (newest first; the most trusted entry of each:
+// calories they set > from a label or their note > reused from history > Claude's estimate), plus their notes on
+// past meals, where brands are often named. Text, or '' when there's no history yet.
+const HISTORY = { meals: 2000, foods: 300, notes: 40 };
+function mealHistory(db, uid, excludeId = '') {
+  const rows = db.prepare(`SELECT id, date, title, note, items, calories_edited FROM meals
+    WHERE uid = ? AND id != ? AND status = 'done' AND COALESCE(is_food, 1) != 0 ORDER BY date DESC, eaten_at DESC LIMIT ?`).all(uid, excludeId, HISTORY.meals);
+  const rank = { you: 4, label: 3, note: 3, history: 2, estimate: 1 };
+  const tag = { you: 'you set', label: 'label', note: 'note', history: 'history', estimate: 'estimate' };
+  const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const oneLine = (t) => String(t || '').replace(/\s+/g, ' ').replace(/\|/g, '/').trim();
+  const foods = new Map();
+  for (const r of rows) {
+    let items = [];
+    try { items = JSON.parse(r.items || '[]'); } catch { /* none */ }
+    for (const raw of Array.isArray(items) ? items : []) {
+      const it = cleanItem(raw);
+      if (!it) continue;
+      const source = it.source || (r.calories_edited ? 'you' : 'estimate'); // ingredients from before sources
+      const key = it.name.toLowerCase().replace(/\s+/g, ' ');
+      const have = foods.get(key);
+      if (!have || rank[source] > have.rank) foods.set(key, { ...it, source, rank: rank[source], date: r.date, title: r.title, seen: have ? have.seen : foods.size });
+    }
+  }
+  const list = [...foods.values()].sort((a, b) => a.seen - b.seen).slice(0, HISTORY.foods);
+  const notes = rows.filter((r) => r.note && r.note.trim()).slice(0, HISTORY.notes);
+  if (!list.length && !notes.length) return '';
+  let text = '';
+  if (list.length) {
+    text += 'Foods from my past meals, newest first (name | amount | calories | how the calories were settled | when). ' +
+      '"you set" = I typed or corrected them; "label" or "note" = from a label, a menu or my note; "history" = reused from an earlier meal; "estimate" = estimated from photos.\n' +
+      list.map((f) => `- ${oneLine(f.name)} | ${oneLine(f.amount) || '?'} | ${f.calories} cal | ${tag[f.source]} | ${day(f.date)}, in "${oneLine(f.title)}"`).join('\n');
+  }
+  if (notes.length) text += `${text ? '\n\n' : ''}My notes on past meals:\n` + notes.map((r) => `- ${day(r.date)}, ${oneLine(r.title)}: "${oneLine(r.note)}"`).join('\n');
+  return text;
 }
 const sumCalories = (items) => items.reduce((t, it) => t + it.calories, 0);
 
@@ -210,7 +254,7 @@ function createMeals({ db, dataDir, log, ApiError, readJson, send, analyze }) {
     if (!photos.length) return;
     apiCalls.push(now);
     try {
-      const r = await analyze(photos, { note: row.note });
+      const r = await analyze(photos, { note: row.note, history: mealHistory(db, row.uid, row.id) });
       if (finishMeal(db, id, r, r.model)) log('meal read by Claude', id, `(${photos.length} photo${photos.length === 1 ? '' : 's'})`, cleanResult(r).calories, 'calories');
       loggedNoKey = false;
     } catch (e) {
@@ -294,10 +338,45 @@ function createMeals({ db, dataDir, log, ApiError, readJson, send, analyze }) {
       if (req.method === 'HEAD') return res.end();
       return fs.createReadStream(file).pipe(res);
     }
+    // Analyze again, optionally with a new note (it replaces the old one) and more photos (added after the others,
+    // up to maxPhotos in all): the brand, the label, the menu, how much was eaten.
     if ((m = route.match(/^meals\/([^/]+)\/analyze$/)) && req.method === 'POST') {
       const id = m[1];
-      if (!ID.test(id) || !SQL.get.get(id, s.uid)) throw new ApiError(404, 'not-found', 'No such meal.');
+      const row = ID.test(id) && SQL.get.get(id, s.uid);
+      if (!row) throw new ApiError(404, 'not-found', 'No such meal.');
+      const body = await readJson(req, LIMITS.bodyBytes);
+      const sets = [], args = [];
+      if (body.note !== undefined && body.note !== null) { sets.push('note = ?'); args.push(String(body.note).trim().slice(0, LIMITS.noteChars)); }
+      const sent = Array.isArray(body.photos) ? body.photos : [];
+      const have = Math.max(1, row.photos || 1);
+      let added = 0;
+      if (sent.length) {
+        if (have + sent.length > LIMITS.maxPhotos) {
+          throw new ApiError(400, 'invalid-argument', `One meal can have up to ${LIMITS.maxPhotos} photos. This one has ${have}, so you can add ${Math.max(0, LIMITS.maxPhotos - have)} more.`);
+        }
+        const pics = sent.map((p, i) => ({
+          photo: decodeJpeg(p && p.photo, LIMITS.photoBytes, sent.length > 1 ? `photo (number ${i + 1})` : 'photo'),
+          thumb: p && p.thumb ? decodeJpeg(p.thumb, LIMITS.thumbBytes, 'thumbnail') : null,
+        }));
+        const bytes = pics.reduce((t, p) => t + p.photo.length + (p.thumb ? p.thumb.length : 0), 0);
+        if ((row.photo_bytes || 0) + bytes > LIMITS.mealBytes) throw new ApiError(413, 'resource-exhausted', 'Those photos are too big together. Try fewer photos.');
+        if (SQL.photoBytes.get(s.uid).n + bytes > LIMITS.userPhotoBytes) throw new ApiError(413, 'resource-exhausted', 'This account is out of space for photos on the Mac.');
+        const dir = userDir(s.uid, true);
+        try {
+          pics.forEach((p, i) => {
+            writeAtomic(path.join(dir, photoName(id, have + i + 1, false)), p.photo);
+            if (p.thumb) writeAtomic(path.join(dir, photoName(id, have + i + 1, true)), p.thumb);
+          });
+        } catch (e) {
+          pics.forEach((p, i) => { for (const t of [false, true]) { try { fs.unlinkSync(photoFile(s.uid, id, have + i + 1, t)); } catch {} } });
+          throw e;
+        }
+        added = pics.length;
+        sets.push('photos = ?', 'photo_bytes = photo_bytes + ?'); args.push(have + added, bytes);
+      }
+      if (sets.length) db.prepare(`UPDATE meals SET ${sets.join(', ')} WHERE id = ? AND uid = ?`).run(...args, id, s.uid);
       SQL.requeue.run(id, s.uid);
+      log('meal analyzed again', id, added ? `(+${added} photo${added === 1 ? '' : 's'})` : '', body.note !== undefined ? '(note)' : '');
       enqueue(id);
       return send(res, 200, { meal: view(SQL.get.get(id, s.uid)) });
     }
@@ -317,6 +396,13 @@ function createMeals({ db, dataDir, log, ApiError, readJson, send, analyze }) {
           if (!it || !String(it.name || '').trim()) throw new ApiError(400, 'invalid-argument', 'Every ingredient needs a name.');
           if (!Number.isFinite(n) || n < 0 || n > LIMITS.itemCalories) throw new ApiError(400, 'invalid-argument', `Ingredient calories must be a number from 0 to ${LIMITS.itemCalories.toLocaleString('en-US')}.`);
           items.push(cleanItem(it));
+        }
+        // An ingredient left as it was keeps where its calories came from; a changed or new one is the person's own.
+        let before = [];
+        try { before = JSON.parse(row.items || '[]').map(cleanItem).filter(Boolean); } catch { /* none */ }
+        for (const it of items) {
+          const same = before.find((b) => b.name.toLowerCase() === it.name.toLowerCase() && b.amount === it.amount && b.calories === it.calories);
+          if (same && same.source) it.source = same.source; else if (same) delete it.source; else it.source = 'you';
         }
         sets.push('items = ?'); args.push(JSON.stringify(items));
         hasItems = items.length > 0;
@@ -368,4 +454,4 @@ function createMeals({ db, dataDir, log, ApiError, readJson, send, analyze }) {
   return { handle, resume, removeUser, MEALS_DIR };
 }
 
-module.exports = { createMeals, initMealsTable, ownerUids, cleanResult, finishMeal, failMeal, view, LIMITS };
+module.exports = { createMeals, initMealsTable, ownerUids, cleanResult, finishMeal, failMeal, view, mealHistory, LIMITS };

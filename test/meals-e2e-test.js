@@ -206,8 +206,8 @@ function makePng(w, h, variant = 0) {
     await page.click('#mealEditSave');
     await page.waitForFunction(() => /You set this/.test(document.getElementById('mealDetailCalories').textContent));
     const savedRows = await page.$$eval('#mealDetailItems li', (els) => els.map((e) => e.textContent));
-    check('Save: back to the meal, with the new name, ingredients and total', (await page.textContent('#mealDetailTitle')) === 'Chicken rice bowl' &&
-      /545/.test(await page.textContent('#mealDetailCalories')) && savedRows.length === 5 && /Toasted sesame seeds1 tsp15/.test(savedRows[3]) && savedRows[4] === 'Total545', savedRows);
+    check('Save: back to the meal, with the new name, ingredients (a changed one says "you set this") and total', (await page.textContent('#mealDetailTitle')) === 'Chicken rice bowl' &&
+      /545/.test(await page.textContent('#mealDetailCalories')) && savedRows.length === 5 && /Toasted sesame seeds1 tspyou set this15/.test(savedRows[3]) && savedRows[4] === 'Total545', savedRows);
     db = new DatabaseSync(path.join(DATA, 'workout.db'), { readOnly: true });
     const saved = db.prepare('SELECT calories, items, title FROM meals WHERE id = ?').get(row.id);
     db.close();
@@ -266,7 +266,7 @@ function makePng(w, h, variant = 0) {
     await page.click('#mealEditSave');
     await page.waitForFunction(() => /570/.test(document.getElementById('mealDetailCalories').textContent));
     check('...or list the ingredients yourself: it counts, total = their sum', (await page.textContent('#mealDetailTitle')) === 'Meal' &&
-      /Cheese pizza2 slices570/.test(await page.textContent('#mealDetailItems')));
+      /Cheese pizza2 slicesyou set this570/.test(await page.textContent('#mealDetailItems')));
     await page.click('#closeMealDetail');
     await page.click(`${card} [data-meals-next]`); await page.click(`${card} [data-meals-next]`);
 

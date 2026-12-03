@@ -80,7 +80,24 @@ Claude's comment. **Edit** changes the name and the ingredients: change any fiel
 ingredient**; the total updates as you type and is saved as their sum. With no ingredients (older meals, or a photo
 Claude couldn't read, which opens straight into Edit) you type the total instead. A total typed over a list of
 ingredients is refused by the server (`PATCH /api/meals/{id}` with `calories` alone), so the two can't disagree.
-**Analyze again** asks Claude again with all the photos; **Delete meal** removes the meal and all its photos.
+**Analyze again** first opens a panel (Dec 3, 2026): the note, filled in to change (up to 600 characters: the
+brand, the kind, how much), the photos already saved, and **Add photo** for more (the package, its label, the menu;
+up to 6 in all). `POST /api/meals/{id}/analyze {note?, photos?: [{photo, thumb}]}` replaces the note, adds the photos
+after the others (`{id}-{n}.jpg`) and puts the meal back in line; Cancel changes nothing. **Delete meal** removes the
+meal and all its photos.
+
+**Foods remembered from history** (Dec 3, 2026). Every reading (new meals, Analyze again, and the scheduled task
+through `meal-queue.js waiting`) gets the person's past foods from `mealHistory()` in `meals.js`: one line per food,
+newest first (`name | amount | calories | how they were settled | when`), keeping the most trusted entry of each
+(calories the person set > from a label or their note > reused from history > Claude's estimate; meals edited before
+Dec 3 count as "you set"), up to 300 foods, plus their last 40 notes. The instructions tell Claude to treat a food
+they've had before as the same brand and kind unless the photos or note say otherwise, reuse its calories scaled to
+the amount, match food by food, and put brands in ingredient names ("Vegetable spring rolls (Trader Joe's)") so the
+next match works. Each ingredient now says where its calories came from (`source`: `label`, `note`, `history`,
+`estimate`, or `you` when the person typed or changed it; an unchanged ingredient keeps its source on Save). The
+meal shows that as a tag ("from your history" in green, "from the label", "from your note", "you set this").
+Checked with real Claude on Dec 3: "spring rolls, 2 of them" reused the Trader Joe's entry (270 for 3 -> 180,
+"history"); "spring rolls from the Thai restaurant" did not.
 Meal calories count as food eaten
 everywhere (`computeFoodCaloriesForDate`, the Meals card's day total, the Calorie Deficit card).
 
@@ -93,6 +110,28 @@ photo and 24 MB a meal, 40 ingredients a meal, 80 meals a day, 20 GB per account
 The **My Foods** card (a food-calories line chart with "Show More" per food, and the Log food / Show Foods buttons)
 was removed on Dec 1, 2026 at the owner's request; the Nutrition tab is now Meals (or Food), Calorie Deficit, then
 Grocery List. Log food lives only on the Meals/Food card.
+
+### Cardio photos and the Cardio Log card (Dec 2, 2026)
+
+Every cardio screen (Treadmill, Stair Master, Hiking, Mountain Biking, Elliptical; phone and desktop) has an optional
+**Photos** row like Log food's: up to 6 pictures of the workout (the machine's screen, the trail, you at the gym).
+Each photo is resized on the device (`prepareMealPhoto`: at most 1568px plus a 480px square) and saved on the Mac as
+soon as it's picked: `POST /api/cardio-photos {photo, thumb}` answers `{id}`; `GET /api/cardio-photos/{id}[?size=thumb]`
+serves it; `DELETE` removes it (`server/cardio-photos.js`, files in `DATA_DIR/cardio-photos/{uid}/`, table
+`cardio_photos`). Nobody reads them, so every account on the Mac can use them (150 a day, 8 MB each, 5 GB per account).
+
+The entry keeps the ids: `workoutDataByDate[day][cardio].workouts[i].photos = [id, ...]`, plus `at` (when it was
+logged), both set by `finishCardioEntry()` in every Log Calories handler before it saves. A photo still saving when
+Log is pressed joins that entry once it's saved. Closing the screen (Close / Back) without logging deletes its photos.
+Last-resort net: every 6 hours the server removes photos older than 2 days that the account's progress document
+doesn't mention (never for an account whose progress can't be read).
+
+The **Cardio Log** card (under Calories Burnt on the phone; above it on desktop) shows one day at a time: the cardio
+calories, a tile per workout (its first photo, or the cardio's own picture with "+ Photo"), and "Also added" for
+calories typed in with Add calories. Tapping a tile opens the workout: its photos (strip to switch), the numbers it was
+worked out from, **Add photo** and **Remove photo**. Days from before entries were kept one by one show their total as
+one workout; adding a photo to it turns it into a real entry (totals unchanged). The GitHub Pages copy has no Mac:
+the card and the workouts show there, without any photo controls.
 
 Try the reader by hand (Claude Code if signed in, else the key):
 `node server/meal-ai.js plate.jpg label.jpg "note"` (every argument that is a file is a photo; the rest is the note).
@@ -135,6 +174,18 @@ grocery items, so `syncImageStore` saves and cleans them up). Test: `node test/g
   each tile renames it and sets its picture, like a lifting workout; only the changes are saved, as
   `cardioCustom: { <key>: { name?, imageUrl? } }` in the progress document (keys and defaults in `CARDIO`).
   "Restore original" removes the entry. The calculator's title keeps its wording around the new name.
+- Metrics tab (Dec 2, 2026; slide 3, Profile moved to slide 4; on desktop the same cards sit above User Profile):
+  trends worked out from what's logged, nothing new saved (`renderMetrics()`, drawn only while on screen;
+  `updateCharts()` redraws it). Cards: **At a glance** (last 4 weeks vs the 4 before: workout days, workout calories,
+  cardio minutes, lifting sets, per week); **Cardio intensity** per machine: calories per minute and **Effort** (METs =
+  cal/min x 200 / (3.5 x kg), using the weight saved with the session or the nearest weigh-in, so weight loss doesn't
+  read as slacking), last 5 sessions vs the 5 before, a chart per session with a 5-session average (views: Cal/min,
+  Effort, Minutes; treadmill Speed/Incline; hiking uses calories per 1,000 steps); **Strength** per lift: estimated
+  one-rep max (Epley, weight x (1 + reps/30), best set of each day), heaviest set and volume, last 3 days vs the 3
+  before ("Getting stronger" / "Losing strength"); **Body weight** (trend line through the last 30 days' weigh-ins,
+  30-day change from the weigh-in ~30 days ago); **Food** (last 30 days: days logged, eaten and deficit per logged day,
+  via `deficitDay`). The range (30/90/365 days/All, remembered in localStorage `metricsRange`) applies to Cardio and
+  Strength. Verdicts use +/-3% as "about the same".
 - Profile tab: age, height, weight, theme and chart grouping are shown and edited right on the screen (no Settings
   dialog on phones). Saving recomputes BMR (maintenance) through `saveProfileSettings()`, which the desktop Settings
   dialog uses too. Unsaved edits aren't overwritten when you switch tabs.
@@ -163,7 +214,7 @@ Deploy rule changes (Firebase CLI logged in with access to the project):
 
 ## Design
 
-Phone first (the phone layout applies at 768px wide and below): a bottom tab bar (Activity, Nutrition, Profile;
+Phone first (the phone layout applies at 768px wide and below): a bottom tab bar (Activity, Nutrition, Metrics, Profile;
 swiping still works), dialogs as cards centered on the screen (tap outside or Escape closes them), 16px+ text fields so iOS
 doesn't zoom, 40px+ touch targets, and safe-area padding for the notch and home bar. Colors are CSS variables at
 the top of the stylesheet; Settings > Theme switches to light mode with `<html data-theme="light">`. Charts share
@@ -187,6 +238,11 @@ fails if the word "kcal" appears in `index.html`.
     node test/meal-ingredients-test.js # what Claude is sent: all photos in one request (Claude Code and the API, both stand-ins), ingredients, total = their sum
     node test/meal-claude-code-test.js # meal photos read through Claude Code signed in on the Mac (stand-in program)
     node test/grocery-test.js     # Grocery List in Chrome: add with photo/link/emoji, remove, one-tap reuse, search, edit, delete, reload, 320px, desktop (needs playwright-core)
+    node test/cardio-photos-test.js # cardio photos on the Mac server: add, thumbnail, only your own, limits, delete, the 2-day sweep, account delete
+    node test/cardio-photos-e2e-test.js # cardio photos in Chrome: photo row, Log keeps them, Close deletes them, Cardio Log card, one entry (add/remove), old day totals, no-Mac copy, desktop (needs playwright-core; SHOTS=dir)
+    node test/metrics-test.js     # Metrics tab: 4th tab order, empty cards, known-answer data (cal/min up 14%, effort vs weight loss, stronger/weaker lifts, weight trend, food), views, picks, range, 320px, light, desktop (needs playwright-core; SHOTS=dir)
+    node test/meal-history-test.js # Analyze again with a note and photos (limits), past foods sent to Claude, history reuse, sources, the history text, meal-queue.js
+    node test/meal-again-e2e-test.js # the Analyze again panel in Chrome, source tags, the next meal from history, 320px (needs playwright-core; SHOTS=dir)
     node test/meals-e2e-test.js   # Log food in Chrome: several photos (remove, add, max 6), Meals card, photo strip, ingredients, Edit, older meals, desktop (needs playwright-core; SHOTS=dir saves screenshots)
 
 Run both before deploying rule or sign-in changes.

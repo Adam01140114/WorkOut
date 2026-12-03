@@ -94,9 +94,9 @@ const FAKE_FIREBASE = `
   // the Profile tab stays open.
   const profileTab = async (page) => {
     for (let i = 0; i < 5; i++) {
-      await page.click('.mobile-indicator:nth-child(3)');
+      await page.click('.mobile-indicator:nth-child(4)');
       await page.waitForTimeout(800);
-      if (await page.evaluate(() => document.getElementById('mobile-slide-3').classList.contains('active'))) return;
+      if (await page.evaluate(() => document.getElementById('mobile-slide-4').classList.contains('active'))) return;
     }
     throw new Error('the Profile tab would not stay open');
   };

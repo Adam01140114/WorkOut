@@ -12,10 +12,12 @@
 //   3. Meal photos under /api/meals (meals.js): Log food takes up to 6 photos of a meal, the Mac keeps them on the
 //      VCR Drive, and Claude reads them together for the dish, its ingredients and the calories (meal-ai.js through
 //      Claude Code or an API key, else the scheduled task via meal-queue.js).
+//   4. Cardio photos under /api/cardio-photos (cardio-photos.js): photos added to a cardio log entry, kept on the
+//      VCR Drive; the entry in the progress document lists their ids.
 //
 // The GitHub Pages copy of the app is untouched and keeps using Firebase.
 // Run: node server/server.js   (PORT, HOST, DATA_DIR, APP_DIR, MAX_ACCOUNTS, ANTHROPIC_KEY_FILE, MEAL_OWNER_EMAILS
-// env vars). Tests: test/local-server-test.js, test/meals-test.js
+// env vars). Tests: test/local-server-test.js, test/meals-test.js, test/cardio-photos-test.js
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -23,6 +25,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const { createMeals } = require('./meals');
+const { createCardioPhotos } = require('./cardio-photos');
 
 const APP_DIR = path.resolve(process.env.APP_DIR || path.join(__dirname, '..'));
 const DATA_DIR = path.resolve(process.env.DATA_DIR || '/Volumes/VCR Drive/WorkOut/data');
@@ -278,6 +281,7 @@ function checkQuota(uid, rel, text) {
 let analyzeMeal = null;
 try { ({ analyzeMeal } = require('./meal-ai')); } catch (e) { log('meal reader off: could not load meal-ai.js:', e.message); }
 const meals = createMeals({ db, dataDir: DATA_DIR, log, ApiError, readJson, send, analyze: analyzeMeal });
+const cardioPhotos = createCardioPhotos({ db, dataDir: DATA_DIR, log, ApiError, readJson, send });
 
 // ---------------------------------------------------------------- data waiting for a new account
 // server/firebase-to-mac.js copies an account's Firebase data to DATA_DIR/pending-imports/ ahead of time. The first
@@ -383,6 +387,7 @@ async function api(req, res, route) {
     const s = requireUser(req);
     SQL.delUser.run(s.uid); // sessions, documents and meals go with it (ON DELETE CASCADE)
     meals.removeUser(s.uid);
+    cardioPhotos.removeUser(s.uid);
     log('account deleted', s.uid);
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
@@ -419,6 +424,12 @@ async function api(req, res, route) {
     const s = requireUser(req);
     limit('user:' + s.uid, 600, 60_000, 'Too many requests. Wait a minute and try again.');
     return meals.handle(req, res, route, s);
+  }
+
+  if (route === 'cardio-photos' || route.startsWith('cardio-photos/')) {
+    const s = requireUser(req);
+    limit('user:' + s.uid, 600, 60_000, 'Too many requests. Wait a minute and try again.');
+    return cardioPhotos.handle(req, res, route, s);
   }
 
   if (route.startsWith('list/') && req.method === 'GET') {
@@ -492,7 +503,8 @@ function start(port = PORT, host = HOST) {
   SQL.purgeSessions.run(Date.now());
   backup();
   meals.resume();
-  setInterval(() => { SQL.purgeSessions.run(Date.now()); backup(); }, 6 * 3600_000).unref();
+  cardioPhotos.sweep();
+  setInterval(() => { SQL.purgeSessions.run(Date.now()); backup(); cardioPhotos.sweep(); }, 6 * 3600_000).unref();
   const server = http.createServer(handler);
   server.headersTimeout = 20_000;
   server.requestTimeout = 60_000;
@@ -502,5 +514,5 @@ function start(port = PORT, host = HOST) {
   }));
 }
 
-module.exports = { start, useLocalBackend, DATA_DIR };
+module.exports = { start, useLocalBackend, DATA_DIR, sweepCardioPhotos: (now) => cardioPhotos.sweep(now) };
 if (require.main === module) start();

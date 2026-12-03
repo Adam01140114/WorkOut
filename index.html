@@ -481,6 +481,13 @@
     .meal-items li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:14px}
     .meal-items .meal-item-cal{white-space:nowrap;font-weight:650}
     .meal-items .portion{display:block;color:var(--muted);font-size:13px}
+    .meal-items .src-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--surface-3);color:var(--muted);font-size:11.5px;font-weight:650;vertical-align:1px}
+    .meal-items .src-tag.history{background:var(--accent-soft);color:var(--accent-strong)}
+    .meal-again{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+    .meal-again-intro{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.45}
+    .meal-again textarea{min-height:84px;resize:vertical;line-height:1.4}
+    .meal-again .meal-pics-hint{margin:0 0 12px}
+    .meal-pic.kept{opacity:.85}
     .meal-items li.meal-items-head{padding:4px 0 6px;border-top:none;color:var(--muted);font-size:13px;font-weight:650}
     .meal-items li.meal-items-total{font-weight:750;border-top:1.5px solid var(--border-strong)}
     /* editing one meal: name, ingredient rows (name / amount / calories / remove), live total */
@@ -556,6 +563,70 @@
     button.grocery-wide{width:100%;margin:4px 0 0}
     #groceryAddModal .user-actions{margin-top:12px}
     button.grocery-forget{display:block;margin:12px auto 0;color:var(--danger)}
+    /* ---------- Cardio photos (only on the Mac's Tailscale copy) and the Cardio Log card ---------- */
+    .cardio-photos{margin:2px 0 14px;text-align:left}
+    .cardio-photos .meal-pics{margin:0 0 6px}
+    .cardio-photos .meal-pics-hint{margin:0}
+    .cardio-photos .meal-pics-hint.error{color:var(--danger)}
+    .meal-pic.saving img{opacity:.5}
+    .meal-pic .meal-pic-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+    .desktop-container .card .cardio-photos .meal-pic > button.meal-pic-remove{display:flex;margin:0}
+    .desktop-container .cardio-photos .meal-pics{grid-template-columns:repeat(6,minmax(0,1fr));max-width:620px}
+    .cardio-tile-pic{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1/1;background:var(--surface-3);font-size:56px;line-height:1}
+    .cardio-tile-pic img{display:block;width:100%;height:100%;object-fit:cover}
+    .cardio-tile-pic.no-photo img{width:58%;height:58%;border-radius:var(--r-md)}
+    .cardio-tile-add{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;
+      background:rgba(6,10,15,.74);color:#fff;font-size:12px;font-weight:700;pointer-events:none}
+    .cardio-tile-add svg{width:13px;height:13px}
+    .cardio-entry-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;margin:0 0 14px;padding:16px;
+      border:1.5px dashed var(--border-strong);border-radius:var(--r-lg);color:var(--muted);font-size:14px;text-align:center}
+    .cardio-entry-empty .cardio-entry-emoji{font-size:48px;line-height:1}
+    .cardio-entry-empty .cardio-entry-emoji img{width:72px;height:72px;object-fit:cover;border-radius:var(--r-md)}
+    label.cardio-add-chip{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--accent-strong)}
+    label.cardio-add-chip:focus-within{outline:2px solid var(--accent-strong);outline-offset:2px}
+    label.cardio-add-chip.disabled{opacity:.45;pointer-events:none}
+    .desktop-container .card .meal-detail-actions > button{margin:0}
+    /* ---------- Metrics tab (and the Metrics section on desktop) ---------- */
+    .desktop-metrics{display:flex;flex-direction:column;gap:20px;margin:0 0 20px}
+    .metrics-card h2{text-align:left}
+    .metrics-head{margin-bottom:12px}
+    .metrics-range{margin:0}
+    .metrics-picks{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 12px;padding:2px;scrollbar-width:none}
+    .metrics-picks::-webkit-scrollbar{display:none}
+    .metrics-picks .chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-strong)}
+    .metrics-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 10px}
+    .metrics-stat{padding:12px 12px 11px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--border);min-width:0}
+    .metrics-stat .m-label{display:block;color:var(--muted);font-size:12.5px;font-weight:650;line-height:1.25}
+    .metrics-stat .m-value{display:block;margin-top:4px;font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.015em}
+    .metrics-stat .m-unit{font-size:13px;font-weight:650;color:var(--muted);letter-spacing:0;white-space:nowrap}
+    .metrics-range .seg-btn{padding:6px 4px;white-space:nowrap}
+    @media (max-width:360px){.metrics-range .seg-btn{font-size:13px}}
+    .metrics-stat .m-change{margin-top:6px}
+    .m-change{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:750;white-space:nowrap;
+      background:var(--surface-3);color:var(--muted)}
+    .m-change.up{background:var(--accent-soft);color:var(--accent-strong)}
+    .m-change.down{background:var(--danger-soft);color:var(--danger)}
+    .metrics-verdict{margin:0 0 12px;padding:11px 13px;border-radius:var(--r-md);background:var(--surface-2);font-size:14.5px;font-weight:600;line-height:1.4;text-align:left}
+    .metrics-verdict.up{background:var(--accent-soft);color:var(--accent-strong)}
+    .metrics-verdict.down{background:var(--danger-soft);color:var(--danger)}
+    .metrics-views{margin:0 0 8px}
+    .metrics-chart{position:relative;height:220px;margin:0 0 10px}
+    .desktop-container .metrics-chart{height:280px}
+    .metrics-chart canvas{max-height:none !important;margin:0 !important}
+    .metrics-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0 0 10px;border-radius:var(--r-md);overflow:hidden;background:var(--border)}
+    .metrics-mini > div{padding:10px 12px;background:var(--surface);min-width:0}
+    .metrics-mini .m-label{display:block;color:var(--muted);font-size:12px;font-weight:600}
+    .metrics-mini .m-value{display:block;margin-top:2px;font-size:15px;font-weight:750;overflow-wrap:anywhere}
+    .desktop-container .metrics-mini{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .desktop-container .metrics-big{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+    .metrics-note{margin:0;color:var(--muted);font-size:13px;line-height:1.45;text-align:left}
+    .metrics-note + .metrics-note{margin-top:6px}
+    .metrics-empty{padding:18px 14px;border:1px dashed var(--border-strong);border-radius:var(--r-md);color:var(--muted);font-size:14px;line-height:1.45;text-align:center}
+    .metrics-rows{list-style:none;margin:0 0 10px;padding:0}
+    .metrics-rows li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 2px;border-top:1px solid var(--border);font-size:14px}
+    .metrics-rows li:first-child{border-top:none}
+    .metrics-rows li > span:last-child{font-weight:700;text-align:right;white-space:nowrap}
+    .desktop-container .card .metrics-picks > button,.desktop-container .card .seg > button{display:block;margin:0}
     .meal-comment{margin-top:10px;color:var(--muted);font-size:13px}
     .meal-comment:empty{display:none}
     .meal-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -726,6 +797,21 @@
              </div>
            </section>
 
+           <!-- Cardio Log: each cardio workout of a day, with its photos (photos only on the Mac's Tailscale copy) -->
+           <section class="m-card meals-card cardio-log-card" data-cardio-log-card>
+             <div class="meals-head">
+               <div><h2>Cardio Log</h2><p class="chart-subtitle" data-cardio-log-subtitle>Each workout you logged</p></div>
+             </div>
+             <div class="meals-nav">
+               <button type="button" data-cardio-log-prev aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+               <div class="meals-day" data-cardio-log-day aria-live="polite">Today</div>
+               <button type="button" data-cardio-log-next aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+             </div>
+             <div class="meals-total" data-cardio-log-total aria-live="polite"></div>
+             <div class="meals-grid" data-cardio-log-grid></div>
+             <div class="meals-other" data-cardio-log-other></div>
+           </section>
+
            <section class="m-card">
              <div class="m-card-head">
                <div>
@@ -832,8 +918,13 @@
          </div>
        </div>
 
-       <!-- Tab 3: Profile -->
+       <!-- Tab 3: Metrics (trends worked out from what's logged; filled by renderMetrics) -->
        <div class="mobile-slide next" id="mobile-slide-3">
+         <div class="mobile-slide-content metrics-root" data-metrics-root data-card-class="m-card"></div>
+       </div>
+
+       <!-- Tab 4: Profile -->
+       <div class="mobile-slide next" id="mobile-slide-4">
          <div class="mobile-slide-content">
            <section class="m-card profile-head">
              <div class="profile-avatar" id="profileAvatar" aria-hidden="true">🙂</div>
@@ -902,6 +993,7 @@
          <div class="mobile-indicators" role="tablist">
            <div class="mobile-indicator active" role="tab" tabindex="0" aria-label="Activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 12 7 12 10 5 14 19 17 12 21 12"/></svg><span>Activity</span></div>
            <div class="mobile-indicator" role="tab" tabindex="0" aria-label="Nutrition"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.2c-1.6-1.7-4.6-1.8-6.1.4-1.7 2.4-1 7.2 1.5 10.2 1.2 1.5 2.5 2 3.4 1.6.5-.2.9-.3 1.2-.3s.7.1 1.2.3c.9.4 2.2-.1 3.4-1.6 2.5-3 3.2-7.8 1.5-10.2-1.5-2.2-4.5-2.1-6.1-.4Z"/><path d="M12 7c0-2 1-3.4 3-4"/></svg><span>Nutrition</span></div>
+           <div class="mobile-indicator" role="tab" tabindex="0" aria-label="Metrics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Metrics</span></div>
            <div class="mobile-indicator" role="tab" tabindex="0" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4 4.4-6 8-6s6.6 2 8 6"/></svg><span>Profile</span></div>
          </div>
        </nav>
@@ -1207,6 +1299,7 @@
            <label class="label" for="mobileTdur">Duration (min)</label>
            <input id="mobileTdur" type="number" inputmode="numeric" placeholder="30" />
          </div>
+         <div class="cardio-photos hidden" id="mobileTPhotos" data-cardio-key="treadmill"></div>
          <div class="result" id="mobileTresult"></div>
          <div class="user-actions">
            <button class="primary" id="mobileTcalc">Log Calories</button>
@@ -1246,6 +1339,7 @@
            <label class="label" for="mobileScustom">Custom MET</label>
            <input id="mobileScustom" type="number" inputmode="decimal" step="0.1" placeholder="9.5" />
          </div>
+         <div class="cardio-photos hidden" id="mobileSPhotos" data-cardio-key="stairs"></div>
          <div class="result" id="mobileSresult"></div>
          <div class="user-actions">
            <button class="primary" id="mobileScalc">Log Calories</button>
@@ -1280,6 +1374,7 @@
             <option value="steep">Steep hiking · 0.00045</option>
           </select>
         </div>
+        <div class="cardio-photos hidden" id="mobileHPhotos" data-cardio-key="hiking"></div>
         <div class="result" id="mobileHresult"></div>
         <div class="user-actions">
           <button class="primary" id="mobileHcalc">Log Calories</button>
@@ -1320,6 +1415,7 @@
           <label class="label" for="mobileMbscustom">Custom MET</label>
           <input id="mobileMbscustom" type="number" inputmode="decimal" step="0.1" placeholder="9" />
         </div>
+        <div class="cardio-photos hidden" id="mobileMbPhotos" data-cardio-key="mountainBiking"></div>
         <div class="result" id="mobileMbresult"></div>
         <div class="user-actions">
           <button class="primary" id="mobileMbcalc">Log Calories</button>
@@ -1350,6 +1446,7 @@
           <label class="label" for="mobileEllcalories">Calories</label>
           <input id="mobileEllcalories" type="number" inputmode="numeric" min="1" placeholder="250" />
         </div>
+        <div class="cardio-photos hidden" id="mobileEllPhotos" data-cardio-key="elliptical"></div>
         <div class="result" id="mobileEllresult"></div>
         <div class="user-actions">
           <button class="primary" id="mobileEllcalc">Log Calories</button>
@@ -1446,7 +1543,7 @@
            <p class="meal-pics-hint" id="logMealPhotosHint"></p>
            <div class="field">
              <label class="label" for="logMealNote">Anything the photos can't show? <span class="optional">(optional)</span></label>
-             <input id="logMealNote" type="text" maxlength="300" autocomplete="off" placeholder="e.g. large, cooked in butter, ate half" />
+             <input id="logMealNote" type="text" maxlength="600" autocomplete="off" placeholder="e.g. Trader Joe's brand, large, ate half" />
            </div>
            <div class="field">
              <label class="label" for="logMealDate">Day</label>
@@ -1564,6 +1661,21 @@
            <ul class="meal-items" id="mealDetailItems" aria-label="Ingredients"></ul>
            <p class="meal-comment" id="mealDetailComment"></p>
          </div>
+         <!-- Analyze again: change the note and add photos first, so Claude has more to go on -->
+         <div class="meal-again hidden" id="mealAgain">
+           <p class="meal-again-intro">Add anything that helps Claude get it right: the brand, the package or its label, the menu, or how much you ate.</p>
+           <div class="field">
+             <label class="label" for="mealAgainNote">Note <span class="optional">(optional)</span></label>
+             <textarea id="mealAgainNote" maxlength="600" rows="3" placeholder="e.g. Trader Joe's vegetable spring rolls, I ate 3"></textarea>
+           </div>
+           <div class="label" id="mealAgainPhotosLabel">Photos</div>
+           <div class="meal-pics" id="mealAgainPhotos" role="list" aria-labelledby="mealAgainPhotosLabel"></div>
+           <p class="meal-pics-hint" id="mealAgainHint" role="status"></p>
+           <div class="btn-row">
+             <button class="primary" type="button" id="mealAgainGo">Analyze again</button>
+             <button class="ghost" type="button" id="mealAgainCancel">Cancel</button>
+           </div>
+         </div>
          <div class="meal-edit hidden" id="mealEdit">
            <div class="field">
              <label class="label" for="mealEditName">Name</label>
@@ -1590,6 +1702,27 @@
          </div>
          <div class="user-actions">
            <button class="ghost" type="button" id="closeMealDetail">Close</button>
+         </div>
+       </div>
+     </div>
+
+     <!-- One cardio entry: its photos (add or remove them), when, the calories and the numbers it was worked out from -->
+     <div id="cardioEntryModal" class="modal-overlay hidden">
+       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cardioEntryTitle">
+         <img class="meal-photo-big hidden" id="cardioEntryPhoto" alt="" />
+         <div class="cardio-entry-empty hidden" id="cardioEntryEmpty"></div>
+         <div class="meal-detail-thumbs hidden" id="cardioEntryThumbs" role="group" aria-label="Photos of this workout"></div>
+         <h3 class="modal-title" id="cardioEntryTitle">Cardio</h3>
+         <p class="modal-subtitle" id="cardioEntryWhen"></p>
+         <div id="cardioEntryCalories"></div>
+         <ul class="meal-items" id="cardioEntryFacts" aria-label="Details"></ul>
+         <div class="result" id="cardioEntryStatus" role="status"></div>
+         <div class="meal-detail-actions" id="cardioEntryActions">
+           <label class="chip cardio-add-chip" id="cardioEntryAdd"><span>Add photo</span><input type="file" accept="image/*" multiple id="cardioEntryAddFile" /></label>
+           <button class="chip danger" type="button" id="cardioEntryRemove">Remove this photo</button>
+         </div>
+         <div class="user-actions">
+           <button class="ghost" type="button" id="closeCardioEntry">Close</button>
          </div>
        </div>
      </div>
@@ -1953,6 +2086,21 @@
         </div>
       </section>
 
+       <!-- Cardio Log: each cardio workout of a day, with its photos (photos only on the Mac's Tailscale copy) -->
+       <section class="card meals-card cardio-log-card" data-cardio-log-card>
+         <div class="meals-head">
+           <div><h2>Cardio Log</h2><p class="chart-subtitle" data-cardio-log-subtitle>Each workout you logged</p></div>
+         </div>
+         <div class="meals-nav">
+           <button type="button" data-cardio-log-prev aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+           <div class="meals-day" data-cardio-log-day aria-live="polite">Today</div>
+           <button type="button" data-cardio-log-next aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+         </div>
+         <div class="meals-total" data-cardio-log-total aria-live="polite"></div>
+         <div class="meals-grid" data-cardio-log-grid></div>
+         <div class="meals-other" data-cardio-log-other></div>
+       </section>
+
              <!-- Total Calories Burnt -->
        <section class="card">
          <h2>Calories Burnt</h2>
@@ -2046,6 +2194,7 @@
           <label class="label" for="tdur">Duration (min)</label>
           <input id="tdur" type="number" inputmode="numeric" placeholder="30" />
         </div>
+                 <div class="cardio-photos hidden" id="tPhotos" data-cardio-key="treadmill"></div>
                  <div class="result" id="tresult"></div>
          <button class="primary" id="tcalc">Log Calories</button>
          <canvas id="tchart" width="780" height="300"></canvas>
@@ -2077,6 +2226,7 @@
           <label class="label" for="scustom">Custom MET</label>
           <input id="scustom" type="number" inputmode="decimal" step="0.1" placeholder="9.5" />
         </div>
+                 <div class="cardio-photos hidden" id="sPhotos" data-cardio-key="stairs"></div>
                  <div class="result" id="sresult"></div>
          <button class="primary" id="scalc">Log Calories</button>
          <canvas id="schart" width="780" height="300"></canvas>
@@ -2109,6 +2259,7 @@
           <label class="label" for="mbscustom">Custom MET</label>
           <input id="mbscustom" type="number" inputmode="decimal" step="0.1" placeholder="9" />
         </div>
+        <div class="cardio-photos hidden" id="mbPhotos" data-cardio-key="mountainBiking"></div>
         <div class="result" id="mbresult"></div>
         <button class="primary" id="mbcalc">Log Calories</button>
         <button class="primary" id="backFromMountainBiking">Back</button>
@@ -2129,12 +2280,16 @@
           <label class="label" for="ellcalories">Calories</label>
           <input id="ellcalories" type="number" inputmode="numeric" min="1" placeholder="250" />
         </div>
+        <div class="cardio-photos hidden" id="ellPhotos" data-cardio-key="elliptical"></div>
         <div class="result" id="ellresult"></div>
         <button class="primary" id="ellcalc">Log Calories</button>
         <button class="primary" id="backFromElliptical">Back</button>
       </section>
 
        <!-- Settings and Logout Section -->
+       <!-- Metrics: the same cards as the phone's Metrics tab (renderMetrics) -->
+       <div class="metrics-root desktop-metrics" data-metrics-root data-card-class="card"></div>
+
        <section class="card">
 
         <h2>User Profile</h2>
@@ -2235,6 +2390,7 @@
         'mobileAddWorkoutModal',
         'mobileWorkoutEntryModal',
         'cardioEditModal',
+        'cardioEntryModal',
         'streakCalendarModal'
       ];
       ids.forEach(id => {
@@ -2286,6 +2442,8 @@
          currentUser = null;
          userProfile = null;
          resetMeals();
+         cardioDrafts = {}; cardioLog.day = null; cardioLog.renderKey = ''; closeCardioEntry(); renderCardioPhotoFields(); renderCardioLog();
+         document.querySelectorAll('[data-metrics-root]').forEach(r => { r.innerHTML = ''; }); METRICS.lift = null; METRICS.cardio = null;
          console.log('No user, showing auth modal');
          // Ensure all modals are hidden first
          hideAllModals();
@@ -2960,6 +3118,8 @@
        renderGrocery();
        loadImages();
        loadMeals();
+       renderCardioPhotoFields(); // photo rows in the cardio screens (only on the Mac copy, once signed in)
+       renderCardioLog();
      }
 
          async function saveUserData() {
@@ -4615,6 +4775,7 @@
          const section = document.getElementById(def.section);
          if (section) setCardioTitle(section.querySelector('h2'), def.name, item.name);
        });
+       renderCardioLog(); // the Cardio Log card shows the same names and pictures
      }
 
      function cardioEditKey() {
@@ -5364,7 +5525,7 @@
 
      // ===== Mobile Swipe Navigation =====
      let currentSlide = 0;
-     const totalSlides = 3;
+     const totalSlides = 4; // Activity, Nutrition, Metrics, Profile
      let startX = 0;
      let currentX = 0;
      let isDragging = false;
@@ -5391,9 +5552,10 @@
        currentSlideElement.classList.add('active');
        currentIndicator.classList.add('active');
        const tabTitle = document.getElementById('mobileTitle');
-       if (tabTitle) tabTitle.textContent = ['Activity', 'Nutrition', 'Profile'][slideIndex] || 'Fitness Tracker';
+       if (tabTitle) tabTitle.textContent = ['Activity', 'Nutrition', 'Metrics', 'Profile'][slideIndex] || 'Fitness Tracker';
        document.querySelectorAll('.mobile-indicator').forEach((el, i) => el.setAttribute('aria-selected', i === slideIndex ? 'true' : 'false'));
-       if (slideIndex === 2) updateProfileCard();
+       if (slideIndex === 2 && typeof renderMetrics === 'function') renderMetrics();
+       if (slideIndex === 3) updateProfileCard();
 
        // Set previous slide for swipe animation
        const prevIndex = slideIndex === 0 ? totalSlides - 1 : slideIndex - 1;
@@ -6239,6 +6401,8 @@
 
          function updateCharts(){
            renderMeals(); // the Meals card's day total uses the same food numbers as the charts
+           renderCardioLog(); // the Cardio Log card (entries, photos)
+           if (typeof metricsDataChanged === 'function' && typeof METRICS !== 'undefined' && METRICS) metricsDataChanged(); // the Metrics tab, if it's on screen
            const scale = defaultTimescale;
            const allDates = getAllDates();
            let labels, burned, foodCalories, deficit, workoutPerDay;
@@ -6561,6 +6725,7 @@
          };
        }
        
+       finishCardioEntry('tPhotos', today, 'treadmill'); // its time and photos (see "Cardio photos")
        saveUserData();
        
        // Update treadmill chart with cumulative total
@@ -6651,6 +6816,7 @@
          };
        }
        
+       finishCardioEntry('sPhotos', today, 'stairs'); // its time and photos (see "Cardio photos")
        saveUserData();
        
        // Update stairs chart with cumulative total
@@ -6712,6 +6878,7 @@
           workouts: [{ w: w, m: m, met: met, calories: Math.round(total) }]
         };
       }
+      finishCardioEntry('mbPhotos', today, 'mountainBiking'); // its time and photos (see "Cardio photos")
       saveUserData();
       updateCharts();
       calculateStreaks();
@@ -6746,6 +6913,7 @@
           workouts: [{ m: m, calories: Math.round(total) }]
         };
       }
+      finishCardioEntry('ellPhotos', today, 'elliptical'); // its time and photos (see "Cardio photos")
       saveUserData();
       updateCharts();
       calculateStreaks();
@@ -7110,6 +7278,7 @@
            }]
          };
        }
+       finishCardioEntry('mobileTPhotos', today, 'treadmill'); // its time and photos (see "Cardio photos")
        saveUserData();
        
        // Update charts
@@ -7181,6 +7350,7 @@
            }]
          };
        }
+       finishCardioEntry('mobileHPhotos', today, 'hiking'); // its time and photos (see "Cardio photos")
        saveUserData();
        
        // Update charts
@@ -7237,6 +7407,7 @@
            workouts: [{ w: w, m: m, met: met, calories: Math.round(total) }]
          };
        }
+       finishCardioEntry('mobileMbPhotos', today, 'mountainBiking'); // its time and photos (see "Cardio photos")
        saveUserData();
        updateCharts();
        calculateStreaks();
@@ -7286,6 +7457,7 @@
            workouts: [{ m: m, calories: Math.round(total) }]
          };
        }
+       finishCardioEntry('mobileEllPhotos', today, 'elliptical'); // its time and photos (see "Cardio photos")
        saveUserData();
        updateCharts();
        calculateStreaks();
@@ -7353,6 +7525,7 @@
            }]
          };
        }
+       finishCardioEntry('mobileSPhotos', today, 'stairs'); // its time and photos (see "Cardio photos")
        saveUserData();
        
        // Update charts
@@ -8092,7 +8265,8 @@
        }
        document.getElementById('mealDetailTitle').textContent =
          m.status === 'done' ? (m.title || 'Meal') : m.status === 'waiting' ? 'Waiting for Claude' : 'Claude couldn\'t read this photo';
-       document.getElementById('mealDetailWhen').textContent = `${mealDayLabel(m.date)}, ${mealTime(m.eatenAt)}` + (m.note ? ` · “${m.note}”` : '');
+       const shortNote = m.note && m.note.length > 140 ? m.note.slice(0, 139).trimEnd() + '…' : m.note; // notes can be 600 characters
+       document.getElementById('mealDetailWhen').textContent = `${mealDayLabel(m.date)}, ${mealTime(m.eatenAt)}` + (m.note ? ` · “${shortNote}”` : '');
        const cal = document.getElementById('mealDetailCalories');
        if (m.status === 'done') {
          const tag = m.caloriesEdited ? 'You set this' : (m.confidence ? `Claude: ${m.confidence} confidence` : '');
@@ -8106,13 +8280,18 @@
        const items = m.status === 'done' && Array.isArray(m.items) ? m.items : [];
        document.getElementById('mealDetailItems').innerHTML = !items.length ? '' :
          `<li class="meal-items-head"><span>${items.length === 1 ? 'Ingredient' : items.length + ' ingredients'}</span><span>Calories</span></li>` +
-         items.map(it => `<li><span>${mealEsc(it.name)}${it.amount ? `<span class="portion">${mealEsc(it.amount)}</span>` : ''}</span><span class="meal-item-cal">${(Number(it.calories) || 0).toLocaleString()}</span></li>`).join('') +
+         items.map(it => {
+           const tag = MEAL_SOURCE_TAGS[it.source]; // where its calories came from (Claude's estimates get no tag)
+           return `<li><span>${mealEsc(it.name)}${it.amount || tag ? `<span class="portion">${mealEsc(it.amount || '')}${tag ? `<span class="src-tag ${mealEsc(it.source)}">${tag}</span>` : ''}</span>` : ''}</span>` +
+             `<span class="meal-item-cal">${(Number(it.calories) || 0).toLocaleString()}</span></li>`;
+         }).join('') +
          (items.length > 1 ? `<li class="meal-items-total"><span>Total</span><span class="meal-item-cal">${mealItemsSum(items).toLocaleString()}</span></li>` : '');
        document.getElementById('mealDetailComment').textContent = m.status === 'done' && !m.caloriesEdited ? (m.comment || '') : '';
        document.getElementById('mealDetailAgain').classList.toggle('hidden', m.status === 'waiting');
        if (mealEditing && first) fillMealEdit(m);
      }
-     function closeMealDetail() { MEALS.open = null; setMealEditing(false); document.getElementById('mealDetailModal').classList.add('hidden'); }
+     var MEAL_SOURCE_TAGS = { history: 'from your history', label: 'from the label', note: 'from your note', you: 'you set this' };
+     function closeMealDetail() { MEALS.open = null; setMealEditing(false); setMealAgain(false); document.getElementById('mealDetailModal').classList.add('hidden'); }
      function setMealDetailStatus(text, kind) {
        document.getElementById('mealDetailStatus').innerHTML = text ? `<div class="${kind === 'error' ? 'error-message' : 'math'}">${mealEsc(text)}</div>` : '';
      }
@@ -8171,6 +8350,7 @@
      document.getElementById('mealDetailEdit').addEventListener('click', () => {
        const m = MEALS.list.find(x => x.id === MEALS.open);
        if (!m) return;
+       setMealAgain(false);
        setMealDetailStatus('');
        setMealEditing(true);
        fillMealEdit(m);
@@ -8235,13 +8415,92 @@
        finally { btn.disabled = false; }
      });
 
-     document.getElementById('mealDetailAgain').addEventListener('click', async () => {
+     // ---- Analyze again: first change the note and add photos (the brand, the label, the menu, how much), up to
+     // MEAL_MAX_PHOTOS in all; the photos already there stay. Claude then reads the meal again with all of it, and with
+     // the person's past foods (server: mealHistory), so a food they've had before keeps the calories settled then.
+     var mealAgainPending = null; // new photos [{full, thumb}] while the panel is open
+     function setMealAgain(on) {
+       document.getElementById('mealAgain').classList.toggle('hidden', !on);
+       document.getElementById('mealDetailActions').classList.toggle('hidden', !!on);
+       if (!on) mealAgainPending = null;
+     }
+     function renderMealAgainPhotos() {
+       const m = MEALS.list.find(x => x.id === MEALS.open);
+       if (!m || !mealAgainPending) return;
+       const kept = mealPhotoCount(m), n = kept + mealAgainPending.length;
+       let html = Array.from({ length: kept }, (_, i) => `<div class="meal-pic kept" role="listitem"><img src="${mealEsc(mealPhotoUrl(m, true, i + 1))}" alt="Photo ${i + 1} (already saved)">` +
+         `<span class="meal-pic-num" aria-hidden="true">${i + 1}</span></div>`).join('');
+       html += mealAgainPending.map((p, i) => `<div class="meal-pic" role="listitem"><img src="${mealEsc(p.thumb)}" alt="New photo ${i + 1}">` +
+         `<span class="meal-pic-num" aria-hidden="true">${kept + i + 1}</span>` +
+         `<button type="button" class="meal-pic-remove" data-again-remove="${i}" aria-label="Remove new photo ${i + 1}">${MEAL_ICON_X}</button></div>`).join('');
+       if (n < MEAL_MAX_PHOTOS) html += `<label class="meal-pic meal-pic-add" role="listitem">${PLUS_SVG}<span>Add photo</span><input type="file" accept="image/*" multiple id="mealAgainAdd" /></label>`;
+       document.getElementById('mealAgainPhotos').innerHTML = html;
+       const add = document.getElementById('mealAgainAdd');
+       if (add) add.addEventListener('change', onMealAgainPicked);
+       document.getElementById('mealAgainHint').classList.remove('error-text');
+       document.getElementById('mealAgainHint').textContent = n >= MEAL_MAX_PHOTOS ? `That's ${MEAL_MAX_PHOTOS} photos, the most for one meal.`
+         : mealAgainPending.length ? `${mealAgainPending.length} new photo${mealAgainPending.length === 1 ? '' : 's'}. Claude looks at all ${n} together.`
+         : 'A photo of the package, its nutrition label or the menu helps most.';
+     }
+     async function onMealAgainPicked(e) {
+       const input = e.target, files = Array.from(input.files || []);
+       input.value = '';
+       const m = MEALS.list.find(x => x.id === MEALS.open);
+       if (!files.length || !m || !mealAgainPending) return;
+       const list = mealAgainPending, room = MEAL_MAX_PHOTOS - mealPhotoCount(m) - list.length;
+       const take = files.slice(0, Math.max(0, room));
+       const go = document.getElementById('mealAgainGo');
+       go.disabled = true;
+       let failed = 0;
+       for (let i = 0; i < take.length; i++) {
+         setMealDetailStatus(take.length > 1 ? `Getting your photos ready… (${i + 1} of ${take.length})` : 'Getting your photo ready…');
+         try { const p = await prepareMealPhoto(take[i]); if (mealAgainPending !== list) return; list.push(p); } catch (err) { failed += 1; }
+       }
+       if (mealAgainPending !== list) return;
+       go.disabled = false;
+       const notes = [];
+       if (failed) notes.push(take.length === 1 ? 'That photo couldn\'t be opened here. Try a JPEG or PNG, or take a new photo.' : `${failed} of those photos couldn't be opened here. Try JPEG or PNG photos.`);
+       const left = files.length - take.length;
+       if (left > 0) notes.push(`One meal can have up to ${MEAL_MAX_PHOTOS} photos, so ${left === 1 ? '1 photo was' : left + ' photos were'} left out.`);
+       renderMealAgainPhotos();
+       setMealDetailStatus(notes.join(' '), notes.length ? 'error' : '');
+     }
+     document.getElementById('mealAgainPhotos').addEventListener('click', (e) => {
+       const b = e.target.closest('[data-again-remove]');
+       if (!b || !mealAgainPending) return;
+       mealAgainPending.splice(Number(b.dataset.againRemove), 1);
+       renderMealAgainPhotos();
+     });
+     document.getElementById('mealDetailAgain').addEventListener('click', () => {
+       const m = MEALS.list.find(x => x.id === MEALS.open);
+       if (!m) return;
+       setMealEditing(false);
+       setMealDetailStatus('');
+       mealAgainPending = [];
+       document.getElementById('mealAgainNote').value = m.note || '';
+       setMealAgain(true);
+       renderMealAgainPhotos();
+       document.getElementById('mealAgainNote').focus();
+     });
+     document.getElementById('mealAgainCancel').addEventListener('click', () => { setMealAgain(false); setMealDetailStatus(''); });
+     document.getElementById('mealAgainGo').addEventListener('click', async () => {
+       const m = MEALS.list.find(x => x.id === MEALS.open);
+       if (!m || !mealAgainPending) return;
+       const go = document.getElementById('mealAgainGo');
+       const body = {};
+       const note = document.getElementById('mealAgainNote').value.trim();
+       if (note !== (m.note || '')) body.note = note;
+       if (mealAgainPending.length) body.photos = mealAgainPending.map(p => ({ photo: p.full.split(',')[1], thumb: p.thumb.split(',')[1] }));
+       go.disabled = true;
+       setMealDetailStatus(body.photos ? `Saving your new photo${body.photos.length === 1 ? '' : 's'} on the Mac…` : 'Sending it to Claude…');
        try {
-         const r = await mealsApi.call('POST', 'meals/' + encodeURIComponent(MEALS.open) + '/analyze', {});
+         const r = await mealsApi.call('POST', 'meals/' + encodeURIComponent(m.id) + '/analyze', body);
+         setMealAgain(false);
          setMealEditing(false);
          replaceMeal(r.meal);
          setMealDetailStatus('');
        } catch (err) { setMealDetailStatus(err.message, 'error'); }
+       finally { go.disabled = false; }
      });
      document.getElementById('mealDetailDelete').addEventListener('click', async () => {
        const id = MEALS.open;
@@ -8255,6 +8514,773 @@
        } catch (err) { setMealDetailStatus(err.message, 'error'); }
      });
      document.getElementById('closeMealDetail').addEventListener('click', closeMealDetail);
+
+     // ===== Cardio photos and the Cardio Log card =====
+     // Each cardio calculator (phone and desktop) has an optional photo row: up to CARDIO_MAX_PHOTOS pictures of the
+     // workout (the machine's screen, the trail, you at the gym), like the photos of a meal. On the Mac's Tailscale copy
+     // each photo is resized on the device (prepareMealPhoto: 1568px + a 480px square) and saved on the Mac as soon as
+     // it's picked (server/cardio-photos.js); the entry keeps their ids: workoutDataByDate[day][cardio].workouts[i].photos.
+     // Log Calories stamps the entry's time (at) and its photos (finishCardioEntry); a photo still saving joins the
+     // entry once it's saved. Closing the screen without logging deletes its photos from the Mac (the Mac also removes,
+     // after 2 days, any photo no entry mentions). The Cardio Log card shows each day's workouts; tapping one opens it,
+     // where photos can be added or removed later. The GitHub Pages copy has no Mac: the card shows, without photos.
+     var CARDIO_MAX_PHOTOS = 6;
+     var CARDIO_FIELDS = { // photo row -> the button that closes its screen without logging
+       mobileTPhotos: 'closeMobileTreadmill', mobileSPhotos: 'closeMobileStairs', mobileHPhotos: 'closeMobileHiking',
+       mobileMbPhotos: 'closeMobileMountainBiking', mobileEllPhotos: 'closeMobileElliptical',
+       tPhotos: 'backFromTreadmill', sPhotos: 'backFromStairs', mbPhotos: 'backFromMountainBiking', ellPhotos: 'backFromElliptical',
+     };
+     var PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+     var cardioDrafts = {}; // photo row id -> { list: [{thumb, id, saving, removed}], entry, dropped, error }
+     var cardioLog = { day: null, open: null, photoN: 1, renderKey: '' }; // open: { date, key, index }
+     function cardioPhotosOn() { return !!(mealsApi && currentUser); }
+     function cardioPhotoUrl(id, thumb) { return mealsApi.base + 'api/cardio-photos/' + encodeURIComponent(id) + (thumb ? '?size=thumb' : ''); }
+     function cardioEntryPhotos(e) { return e && Array.isArray(e.photos) ? e.photos.filter(id => typeof id === 'string' && id) : []; }
+     function newCardioDraft() { return { list: [], entry: null, dropped: false, error: '' }; }
+     function cardioDraft(fieldId) { return cardioDrafts[fieldId] || (cardioDrafts[fieldId] = newCardioDraft()); }
+     async function uploadCardioPhoto(p) {
+       const r = await mealsApi.call('POST', 'cardio-photos', { photo: p.full.split(',')[1], thumb: p.thumb.split(',')[1] });
+       if (!r || !r.id) throw new Error('The photo couldn\'t be saved on the Mac. Please try again.');
+       return r.id;
+     }
+     function deleteCardioPhoto(id) {
+       if (!mealsApi || !id) return;
+       mealsApi.call('DELETE', 'cardio-photos/' + encodeURIComponent(id)).catch(e => console.warn('Could not remove a cardio photo:', e && e.message));
+     }
+
+     // ---- the photo row in each cardio screen
+     function renderCardioPhotoField(fieldId) {
+       const box = document.getElementById(fieldId);
+       if (!box) return;
+       const on = cardioPhotosOn();
+       box.classList.toggle('hidden', !on);
+       if (!on) { box.innerHTML = ''; return; }
+       const d = cardioDraft(fieldId), n = d.list.length;
+       let html = `<span class="label" id="${fieldId}Label">Photos <span class="optional">(optional)</span></span>` +
+         `<div class="meal-pics" role="list" aria-labelledby="${fieldId}Label">` +
+         d.list.map((p, i) => `<div class="meal-pic${p.saving ? ' saving' : ''}" role="listitem"><img src="${mealEsc(p.thumb)}" alt="Photo ${i + 1}">` +
+           (p.saving ? '<span class="meal-pic-wait" aria-label="Saving"><i class="spin dark"></i></span>' : '') +
+           `<button type="button" class="meal-pic-remove" data-cardio-remove="${i}" aria-label="Remove photo ${i + 1}">${MEAL_ICON_X}</button></div>`).join('');
+       if (n < CARDIO_MAX_PHOTOS) {
+         html += `<label class="meal-pic meal-pic-add" role="listitem">${PLUS_SVG}<span>Add photo</span><input type="file" accept="image/*" multiple data-cardio-add /></label>`;
+       }
+       const hint = d.error || (n >= CARDIO_MAX_PHOTOS ? `That's ${CARDIO_MAX_PHOTOS} photos, the most for one workout.`
+         : n ? 'They\'re saved with this workout when you log it.' : 'A picture of the machine\'s screen, the trail or you at the gym. It\'s saved with this workout.');
+       html += `</div><p class="meal-pics-hint${d.error ? ' error' : ''}" role="status">${mealEsc(hint)}</p>`;
+       box.innerHTML = html;
+     }
+     function renderCardioPhotoFields() { Object.keys(CARDIO_FIELDS).forEach(renderCardioPhotoField); }
+     // Each photo is made ready on the device, then saved on the Mac; the row shows it (dimmed) while it saves.
+     async function addCardioDraftPhotos(fieldId, files) {
+       const d = cardioDraft(fieldId);
+       d.error = '';
+       const take = files.slice(0, Math.max(0, CARDIO_MAX_PHOTOS - d.list.length));
+       const left = files.length - take.length;
+       let failed = 0;
+       for (const file of take) {
+         let p;
+         try { p = await prepareMealPhoto(file); } catch (e) { failed += 1; continue; }
+         if (d.dropped) return;
+         const item = { thumb: p.thumb, id: null, saving: true, removed: false };
+         d.list.push(item);
+         if (cardioDrafts[fieldId] === d) renderCardioPhotoField(fieldId);
+         saveCardioDraftPhoto(fieldId, d, item, p);
+       }
+       const notes = [];
+       if (failed) notes.push(take.length === 1 ? 'That photo couldn\'t be opened here. Try a JPEG or PNG, or take a new photo.' : `${failed} of those photos couldn't be opened here. Try JPEG or PNG photos.`);
+       if (left > 0) notes.push(`One workout can have up to ${CARDIO_MAX_PHOTOS} photos, so ${left === 1 ? '1 photo was' : left + ' photos were'} left out.`);
+       if (notes.length) d.error = notes.join(' ');
+       if (cardioDrafts[fieldId] === d) renderCardioPhotoField(fieldId);
+     }
+     async function saveCardioDraftPhoto(fieldId, d, item, p) {
+       try {
+         item.id = await uploadCardioPhoto(p);
+       } catch (err) {
+         const i = d.list.indexOf(item);
+         if (i >= 0) d.list.splice(i, 1);
+         d.error = (err && err.message) || 'That photo couldn\'t be saved on the Mac. Please try again.';
+         if (cardioDrafts[fieldId] === d) renderCardioPhotoField(fieldId);
+         else if (d.entry) showCardioLogNote(d.error);
+         return;
+       }
+       item.saving = false;
+       if (d.dropped || item.removed) { deleteCardioPhoto(item.id); return; }
+       if (d.entry) { // logged while this photo was still saving: it joins the entry now
+         d.entry.photos = [...cardioEntryPhotos(d.entry), item.id].slice(0, CARDIO_MAX_PHOTOS);
+         saveUserData();
+         renderCardioLog();
+         if (cardioLog.open) fillCardioEntry();
+       }
+       if (cardioDrafts[fieldId] === d) renderCardioPhotoField(fieldId);
+     }
+     function removeCardioDraftPhoto(fieldId, i) {
+       const d = cardioDraft(fieldId), item = d.list[i];
+       if (!item) return;
+       d.list.splice(i, 1);
+       item.removed = true;
+       if (item.id) deleteCardioPhoto(item.id); // a photo still saving is removed when it's saved
+       d.error = '';
+       renderCardioPhotoField(fieldId);
+       const box = document.getElementById(fieldId);
+       const next = box && box.querySelector(`[data-cardio-remove="${Math.min(i, d.list.length - 1)}"]`);
+       if (next) next.focus();
+     }
+     // Closed without logging: its photos aren't needed.
+     function dropCardioDraft(fieldId) {
+       const d = cardioDrafts[fieldId];
+       if (!d || (!d.list.length && !d.error)) return;
+       d.dropped = true;
+       d.list.forEach(item => { item.removed = true; if (item.id) deleteCardioPhoto(item.id); });
+       cardioDrafts[fieldId] = newCardioDraft();
+       renderCardioPhotoField(fieldId);
+     }
+     // Called by every cardio screen's Log Calories right after it adds the entry (before it saves): the entry gets its
+     // time and the photos picked for it, and the Cardio Log card shows that day.
+     function finishCardioEntry(fieldId, date, key) {
+       const day = workoutDataByDate[date] && workoutDataByDate[date][key];
+       const list = day && Array.isArray(day.workouts) ? day.workouts : null;
+       const entry = list && list[list.length - 1];
+       if (!entry) return;
+       entry.at = new Date().toISOString();
+       const d = cardioDrafts[fieldId];
+       if (d && d.list.length) {
+         const ids = d.list.filter(it => it.id && !it.removed).map(it => it.id);
+         if (ids.length) entry.photos = ids;
+         d.entry = entry;
+         cardioDrafts[fieldId] = newCardioDraft();
+         renderCardioPhotoField(fieldId);
+       }
+       cardioLog.day = date;
+       renderCardioLog();
+     }
+     Object.keys(CARDIO_FIELDS).forEach(fieldId => {
+       const box = document.getElementById(fieldId);
+       if (!box) return;
+       box.addEventListener('change', (e) => {
+         const input = e.target.closest('[data-cardio-add]');
+         if (!input) return;
+         const files = Array.from(input.files || []);
+         input.value = ''; // picking the same photo again still fires
+         if (files.length) addCardioDraftPhotos(fieldId, files);
+       });
+       box.addEventListener('click', (e) => {
+         const b = e.target.closest('[data-cardio-remove]');
+         if (b) removeCardioDraftPhoto(fieldId, Number(b.dataset.cardioRemove));
+       });
+       const close = document.getElementById(CARDIO_FIELDS[fieldId]);
+       if (close) close.addEventListener('click', () => dropCardioDraft(fieldId));
+       renderCardioPhotoField(fieldId);
+     });
+
+     // ---- the Cardio Log card: one day's cardio entries, oldest first
+     // Days from before entries were kept one by one have only a day total; it shows as one entry (index -1).
+     var CARDIO_OLD_FIELDS = ['w', 's', 'g', 'm', 'met', 'steps', 'intensity'];
+     function cardioEntriesFor(date) {
+       const w = (workoutDataByDate || {})[date] || {};
+       const out = [];
+       Object.keys(CARDIO).forEach(key => {
+         const day = w[key];
+         if (!day || typeof day !== 'object') return;
+         const list = Array.isArray(day.workouts) ? day.workouts : [];
+         let sum = 0;
+         list.forEach((e, i) => { if (e && typeof e === 'object') { out.push({ key, index: i, entry: e }); sum += Number(e.calories) || 0; } });
+         const rest = Math.round((Number(day.calories) || 0) - sum);
+         if (rest >= 1) {
+           const e = { calories: rest };
+           if (!list.length) CARDIO_OLD_FIELDS.forEach(f => { if (day[f] !== undefined) e[f] = day[f]; });
+           out.push({ key, index: -1, entry: e });
+         }
+       });
+       return out.sort((a, b) => String(a.entry.at || '').localeCompare(String(b.entry.at || '')));
+     }
+     // An old day-total entry becomes a real one (the first of its day) when a photo is added to it.
+     function keepCardioEntry(date, key, index) {
+       if (index >= 0) return workoutDataByDate[date][key].workouts[index];
+       const x = cardioEntriesFor(date).find(y => y.key === key && y.index === -1);
+       const day = workoutDataByDate[date][key];
+       if (!x) return null;
+       if (!Array.isArray(day.workouts)) day.workouts = [];
+       day.workouts.unshift(x.entry);
+       if (cardioLog.open && cardioLog.open.date === date && cardioLog.open.key === key) {
+         if (cardioLog.open.index === -1) cardioLog.open.index = 0; else cardioLog.open.index += 1;
+       }
+       return x.entry;
+     }
+     function cardioEntryTime(date, e) {
+       if (!e || !e.at) return '';
+       const t = new Date(e.at);
+       return isNaN(t) || dateToLocalString(t) !== date ? '' : mealTime(e.at);
+     }
+     const cardioNum = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? +n.toFixed(2) : null; };
+     // The numbers an entry was worked out from, as [label, value] rows.
+     function cardioFacts(key, e) {
+       const rows = [], m = cardioNum(e.m);
+       if (m) rows.push(['Duration', `${m} min`]);
+       if (key === 'treadmill') {
+         if (cardioNum(e.s)) rows.push(['Speed', `${cardioNum(e.s)} mph`]);
+         if (e.g !== undefined && e.g !== null && e.g !== '' && Number.isFinite(Number(e.g))) rows.push(['Incline', `${+Number(e.g).toFixed(2)}%`]);
+       }
+       if (key === 'hiking') {
+         if (cardioNum(e.steps)) rows.push(['Steps', Math.round(e.steps).toLocaleString()]);
+         const kinds = { flat: 'Flat walking', moderate: 'Moderate hiking', steep: 'Steep hiking' };
+         if (kinds[e.intensity]) rows.push(['Intensity', kinds[e.intensity]]);
+       }
+       if ((key === 'stairs' || key === 'mountainBiking') && cardioNum(e.met)) rows.push(['Intensity', `${cardioNum(e.met)} MET`]);
+       if (cardioNum(e.w)) rows.push(['Your weight', `${cardioNum(e.w)} lb`]);
+       return rows;
+     }
+     function cardioShortFacts(key, e) {
+       const m = cardioNum(e.m);
+       if (key === 'treadmill') return [m && `${m} min`, cardioNum(e.s) && `${cardioNum(e.s)} mph`].filter(Boolean).join(', ');
+       if (key === 'hiking') return cardioNum(e.steps) ? `${Math.round(e.steps).toLocaleString()} steps` : '';
+       return m ? `${m} min` : '';
+     }
+     function cardioPicHtml(key, big) {
+       const item = cardioItem(key), src = imageSrcFor(item.imageUrl);
+       return src ? `<img src="${mealEsc(src)}" alt="" data-emoji="${mealEsc(item.icon)}">` : mealEsc(item.icon);
+     }
+     function cardioTileHtml(date, x) {
+       const item = cardioItem(x.key), e = x.entry, photos = cardioEntryPhotos(e), on = cardioPhotosOn();
+       const add = on && !photos.length ? `<span class="cardio-tile-add">${PLUS_SVG}Photo</span>` : ''; // bottom corner of the picture
+       const pic = photos.length && on
+         ? `<span class="cardio-tile-pic"><img src="${mealEsc(cardioPhotoUrl(photos[0], true))}" alt="" loading="lazy" decoding="async"></span>`
+         : `<span class="cardio-tile-pic no-photo">${cardioPicHtml(x.key)}${add}</span>`;
+       const sub = [cardioEntryTime(date, e), cardioShortFacts(x.key, e), on && photos.length > 1 ? `${photos.length} photos` : ''].filter(Boolean).join(' · ');
+       return `<button type="button" class="meal-tile" data-cardio-entry="${mealEsc(x.key + ':' + x.index)}" aria-label="${mealEsc(item.name + ', ' + Math.round(Number(e.calories) || 0) + ' calories' + (on ? (photos.length ? `, ${photos.length} photo${photos.length === 1 ? '' : 's'}` : ', no photo yet') : ''))}">` +
+         `${pic}<span class="meal-cal">${Math.round(Number(e.calories) || 0).toLocaleString()} calories</span>` +
+         `<span class="meal-info"><span class="meal-title">${mealEsc(item.name)}</span><span class="meal-time">${mealEsc(sub)}</span></span></button>`;
+     }
+     function renderCardioLog() {
+       if (!cardioLog) return; // before this part of the page has run
+       const day = cardioLog.day || todayStr();
+       const list = cardioEntriesFor(day);
+       const on = cardioPhotosOn();
+       const sum = list.reduce((t, x) => t + Math.round(Number(x.entry.calories) || 0), 0);
+       const other = Math.round((Number((activityByDate || {})[day]) || 0) - sum);
+       const key = JSON.stringify([day, todayStr(), on, sum, other, list.map(x => [x.key, x.index, x.entry.calories, x.entry.at, x.entry.photos]),
+         Object.keys(CARDIO).map(k => [cardioItem(k).name, imageSrcFor(cardioItem(k).imageUrl).length])]);
+       if (key === cardioLog.renderKey) return;
+       cardioLog.renderKey = key;
+       const photoCount = list.reduce((t, x) => t + cardioEntryPhotos(x.entry).length, 0);
+       let sub = list.length ? `${list.length} workout${list.length === 1 ? '' : 's'}` : 'No cardio logged';
+       if (on && photoCount) sub += ` · ${photoCount} photo${photoCount === 1 ? '' : 's'}`;
+       document.querySelectorAll('[data-cardio-log-card]').forEach(card => {
+         card.querySelector('[data-cardio-log-subtitle]').textContent = on ? 'Each workout you logged, with your photos' : 'Each workout you logged';
+         card.querySelector('[data-cardio-log-day]').textContent = mealDayLabel(day);
+         card.querySelector('[data-cardio-log-next]').disabled = day >= todayStr();
+         card.querySelector('[data-cardio-log-total]').innerHTML =
+           `<strong>${sum.toLocaleString()}</strong><span class="meals-total-label">calories from cardio</span><span class="meals-sub">${mealEsc(sub)}</span>`;
+         card.querySelector('[data-cardio-log-grid]').innerHTML = list.length ? list.map(x => cardioTileHtml(day, x)).join('')
+           : `<div class="meals-empty">${day === todayStr() ? 'No cardio logged yet today.' + (on ? ' Log a workout and add a photo of it.' : '') : 'No cardio logged on this day.'}</div>`;
+         card.querySelector('[data-cardio-log-other]').innerHTML = other >= 1
+           ? `<div class="meals-other-title">Also added</div><div class="meals-other-row"><span>Calories you added yourself</span><span>${other.toLocaleString()} calories</span></div>` : '';
+       });
+     }
+     // A message on the card for something that went wrong after its screen closed (a photo that couldn't be saved).
+     function showCardioLogNote(text) {
+       document.querySelectorAll('[data-cardio-log-other]').forEach(el => {
+         el.insertAdjacentHTML('afterbegin', `<div class="error-message">${mealEsc(text)}</div>`);
+       });
+     }
+     // A picture link that no longer loads shows the cardio's emoji instead (errors don't bubble, so this listens on capture).
+     function cardioPicFallback(e) {
+       const img = e.target;
+       if (img && img.tagName === 'IMG' && img.dataset.emoji) img.replaceWith(document.createTextNode(img.dataset.emoji));
+     }
+     document.querySelectorAll('[data-cardio-log-card]').forEach(card => {
+       card.addEventListener('error', cardioPicFallback, true);
+       card.querySelector('[data-cardio-log-prev]').addEventListener('click', () => { cardioLog.day = shiftDay(cardioLog.day || todayStr(), -1); renderCardioLog(); });
+       card.querySelector('[data-cardio-log-next]').addEventListener('click', () => {
+         const next = shiftDay(cardioLog.day || todayStr(), 1);
+         if (next <= todayStr()) { cardioLog.day = next; renderCardioLog(); }
+       });
+       card.querySelector('[data-cardio-log-grid]').addEventListener('click', (e) => {
+         const tile = e.target.closest('[data-cardio-entry]');
+         if (!tile) return;
+         const [key, index] = tile.dataset.cardioEntry.split(':');
+         openCardioEntry(cardioLog.day || todayStr(), key, Number(index));
+       });
+     });
+
+     // ---- one entry: its photos (add more, remove one), when, the calories and the numbers behind them
+     function currentCardioEntry() {
+       const o = cardioLog.open;
+       return o ? cardioEntriesFor(o.date).find(x => x.key === o.key && x.index === o.index) || null : null;
+     }
+     function openCardioEntry(date, key, index) {
+       cardioLog.open = { date, key, index };
+       cardioLog.photoN = 1;
+       setCardioEntryStatus('');
+       fillCardioEntry();
+       document.getElementById('cardioEntryModal').classList.remove('hidden');
+     }
+     function closeCardioEntry() { cardioLog.open = null; document.getElementById('cardioEntryModal').classList.add('hidden'); }
+     function setCardioEntryStatus(text, kind) {
+       document.getElementById('cardioEntryStatus').innerHTML = text
+         ? `<div class="${kind === 'error' ? 'error-message' : 'math'}">${kind === 'busy' ? '<i class="spin dark"></i>' : ''}${mealEsc(text)}</div>` : '';
+     }
+     var cardioEntryBusy = false;
+     function fillCardioEntry() {
+       const x = currentCardioEntry();
+       if (!x) { if (cardioLog.open) closeCardioEntry(); return; }
+       const { date, key } = cardioLog.open, item = cardioItem(key), e = x.entry, on = cardioPhotosOn();
+       const photos = on ? cardioEntryPhotos(e) : [], n = photos.length;
+       if (cardioLog.photoN > n) cardioLog.photoN = Math.max(1, n);
+       const big = document.getElementById('cardioEntryPhoto');
+       big.classList.toggle('hidden', !n);
+       if (n) {
+         const url = cardioPhotoUrl(photos[cardioLog.photoN - 1], false);
+         if (big.getAttribute('src') !== url) big.src = url;
+         big.alt = `Photo of your ${item.name} workout` + (n > 1 ? ` (${cardioLog.photoN} of ${n})` : '');
+       } else big.removeAttribute('src');
+       const empty = document.getElementById('cardioEntryEmpty');
+       empty.classList.toggle('hidden', !!n || !on); // the copy without the Mac has no photos at all
+       if (!n && on) empty.innerHTML = `<span class="cardio-entry-emoji">${cardioPicHtml(key)}</span><span>No photos of this workout yet.</span>`;
+       const thumbs = document.getElementById('cardioEntryThumbs');
+       thumbs.classList.toggle('hidden', n < 2);
+       thumbs.innerHTML = n < 2 ? '' : photos.map((id, i) =>
+         `<button type="button" class="meal-thumb" data-photo-n="${i + 1}" aria-label="Show photo ${i + 1} of ${n}" aria-current="${i + 1 === cardioLog.photoN}">` +
+         `<img src="${mealEsc(cardioPhotoUrl(id, true))}" alt="" loading="lazy" decoding="async"></button>`).join('');
+       document.getElementById('cardioEntryTitle').textContent = item.name;
+       const time = cardioEntryTime(date, e);
+       document.getElementById('cardioEntryWhen').textContent = mealDayLabel(date) + (time ? ', ' + time : '');
+       document.getElementById('cardioEntryCalories').innerHTML =
+         `<div class="meal-big"><strong>${Math.round(Number(e.calories) || 0).toLocaleString()}</strong><span class="meal-big-unit">calories</span></div>`;
+       const facts = cardioFacts(key, e);
+       document.getElementById('cardioEntryFacts').innerHTML = facts.map(([k, v]) => `<li><span>${mealEsc(k)}</span><span class="meal-item-cal">${mealEsc(v)}</span></li>`).join('');
+       document.getElementById('cardioEntryActions').classList.toggle('hidden', !on);
+       const add = document.getElementById('cardioEntryAdd');
+       add.classList.toggle('hidden', n >= CARDIO_MAX_PHOTOS);
+       add.classList.toggle('disabled', cardioEntryBusy);
+       add.querySelector('span').textContent = n ? 'Add another photo' : 'Add photo';
+       document.getElementById('cardioEntryAddFile').disabled = cardioEntryBusy;
+       document.getElementById('cardioEntryRemove').classList.toggle('hidden', !n);
+       document.getElementById('cardioEntryRemove').textContent = n > 1 ? 'Remove this photo' : 'Remove photo';
+     }
+     async function addCardioEntryPhotos(files) {
+       const o = cardioLog.open && { ...cardioLog.open };
+       const x = currentCardioEntry();
+       if (!o || !x || cardioEntryBusy) return;
+       const take = files.slice(0, Math.max(0, CARDIO_MAX_PHOTOS - cardioEntryPhotos(x.entry).length));
+       const left = files.length - take.length;
+       let entry = x.index >= 0 ? x.entry : null, failed = 0, error = '';
+       cardioEntryBusy = true;
+       fillCardioEntry();
+       for (let i = 0; i < take.length; i++) {
+         setCardioEntryStatus(take.length > 1 ? `Saving your photos on the Mac… (${i + 1} of ${take.length})` : 'Saving your photo on the Mac…', 'busy');
+         let id;
+         try {
+           id = await uploadCardioPhoto(await prepareMealPhoto(take[i]));
+         } catch (err) {
+           if (err && err.message === 'decode') failed += 1; else { error = (err && err.message) || 'The photo couldn\'t be saved on the Mac. Please try again.'; break; }
+           continue;
+         }
+         if (!entry) entry = keepCardioEntry(o.date, o.key, o.index);
+         if (!entry) { deleteCardioPhoto(id); break; }
+         entry.photos = [...cardioEntryPhotos(entry), id];
+         saveUserData();
+         if (cardioLog.open && cardioLog.open.date === o.date && cardioLog.open.key === o.key) cardioLog.photoN = entry.photos.length;
+         renderCardioLog();
+         fillCardioEntry();
+       }
+       cardioEntryBusy = false;
+       const notes = [];
+       if (error) notes.push(error);
+       if (failed) notes.push(take.length === 1 ? 'That photo couldn\'t be opened here. Try a JPEG or PNG, or take a new photo.' : `${failed} of those photos couldn't be opened here. Try JPEG or PNG photos.`);
+       if (left > 0) notes.push(`One workout can have up to ${CARDIO_MAX_PHOTOS} photos, so ${left === 1 ? '1 photo was' : left + ' photos were'} left out.`);
+       setCardioEntryStatus(notes.join(' '), notes.length ? 'error' : '');
+       fillCardioEntry();
+     }
+     function removeCardioEntryPhoto() {
+       const x = currentCardioEntry();
+       const photos = x ? cardioEntryPhotos(x.entry) : [];
+       const id = photos[cardioLog.photoN - 1];
+       if (!id || cardioEntryBusy) return;
+       if (!confirm(photos.length > 1 ? `Remove photo ${cardioLog.photoN} of ${photos.length} from this workout?` : 'Remove the photo from this workout?')) return;
+       const rest = photos.filter(p => p !== id);
+       if (rest.length) x.entry.photos = rest; else delete x.entry.photos;
+       saveUserData();
+       deleteCardioPhoto(id);
+       setCardioEntryStatus('');
+       renderCardioLog();
+       fillCardioEntry();
+     }
+     document.getElementById('cardioEntryAddFile').addEventListener('change', (e) => {
+       const files = Array.from(e.target.files || []);
+       e.target.value = '';
+       if (files.length) addCardioEntryPhotos(files);
+     });
+     document.getElementById('cardioEntryRemove').addEventListener('click', removeCardioEntryPhoto);
+     document.getElementById('cardioEntryThumbs').addEventListener('click', (e) => {
+       const b = e.target.closest('[data-photo-n]');
+       if (!b) return;
+       cardioLog.photoN = Number(b.dataset.photoN) || 1;
+       fillCardioEntry();
+     });
+     document.getElementById('cardioEntryModal').addEventListener('error', cardioPicFallback, true);
+     document.getElementById('closeCardioEntry').addEventListener('click', closeCardioEntry);
+     renderCardioLog();
+
+     // ===== Metrics tab (between Nutrition and Profile; the same cards in a Metrics section on desktop) =====
+     // Trends worked out from what's already logged; nothing new is saved. Five cards:
+     //   At a glance    the last 4 weeks vs the 4 before (workout days, workout calories, cardio minutes, lifting sets)
+     //   Cardio         per machine: calories per minute and Effort (METs: calories per minute for your body weight, so
+     //                  losing weight doesn't look like slacking), last 5 sessions vs the 5 before, a chart per session
+     //                  with a 5-session average, speed/incline for the treadmill; hiking uses calories per 1,000 steps
+     //   Strength       per lift: estimated one-rep max (Epley: weight x (1 + reps / 30), the best set of each day),
+     //                  heaviest set and volume, last 3 sessions vs the 3 before
+     //   Body weight    the trend (a straight line through the last 30 days' weigh-ins), 30-day and total change
+     //   Food           the last 30 days: days logged, average eaten and deficit on those days (deficitDay)
+     // The range (30 days / 90 days / 1 year / All) applies to the Cardio and Strength cards. Rendered when the tab
+     // (or the desktop section) is on screen; updateCharts marks it out of date.
+     var METRICS = { range: 'all', cardio: null, cardioView: 'rate', lift: null, liftView: 'max', dirty: true, charts: [] };
+     try { const r = localStorage.getItem('metricsRange'); if (['30', '90', '365', 'all'].includes(r)) METRICS.range = r; } catch (e) {}
+     var METRICS_CARDIO_VIEWS = {
+       treadmill: ['rate', 'effort', 'speed', 'incline'], elliptical: ['rate', 'effort', 'minutes'], stairs: ['rate', 'effort', 'minutes'],
+       mountainBiking: ['rate', 'effort', 'minutes'], hiking: ['rate', 'steps'],
+     };
+     var METRICS_VIEW_NAMES = { rate: 'Cal/min', effort: 'Effort', minutes: 'Minutes', speed: 'Speed', incline: 'Incline', steps: 'Steps',
+       max: 'Est. max', heaviest: 'Heaviest', volume: 'Volume' };
+     const mAvg = (a) => a.length ? a.reduce((t, x) => t + x, 0) / a.length : null;
+     const mNum = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+     function mFmt(n, digits = 0) {
+       if (n === null || n === undefined || !Number.isFinite(n)) return '—';
+       return Number(n).toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+     }
+     function mDateLabel(d, withYear) {
+       const [y, m, day] = d.split('-').map(Number);
+       const opts = { month: 'short', day: 'numeric' };
+       if (withYear || y !== new Date().getFullYear()) opts.year = 'numeric';
+       return new Date(y, m - 1, day).toLocaleDateString(undefined, opts);
+     }
+     function metricsCutoff() {
+       if (METRICS.range === 'all') return '';
+       return shiftDay(todayStr(), -(Number(METRICS.range) - 1));
+     }
+     function makeWeightLookup() {
+       const known = Object.keys(weightByDate || {}).filter(k => Number(weightByDate[k]) > 0).sort();
+       const fallback = Number(userProfile && userProfile.weight) || 0;
+       return (d) => {
+         let best = null;
+         for (const k of known) { if (k <= d) best = k; else break; }
+         if (!best && known.length) best = known[0];
+         return best ? Number(weightByDate[best]) : fallback;
+       };
+     }
+     // Recent vs before: the average of the last n values and of the n before them (n shrinks to half the list).
+     function metricsCompare(values, n) {
+       const v = values.filter(x => Number.isFinite(x));
+       const k = Math.min(n, Math.floor(v.length / 2));
+       if (!v.length) return null;
+       if (k < 2) return { k: Math.min(n, v.length), recent: mAvg(v.slice(-n)), before: null, change: null };
+       const recent = mAvg(v.slice(-k)), before = mAvg(v.slice(-2 * k, -k));
+       return { k, recent, before, change: before ? (recent - before) / before : null };
+     }
+     function rollingAvg(values, n) {
+       return values.map((_, i) => { const w = values.slice(Math.max(0, i - n + 1), i + 1).filter(x => Number.isFinite(x)); return w.length ? +mAvg(w).toFixed(2) : null; });
+     }
+     function changePill(change, opts = {}) {
+       if (change === null || change === undefined || !Number.isFinite(change)) return opts.newer ? '<span class="m-change up">New</span>' : '';
+       const pct = Math.round(Math.abs(change) * 100);
+       if (pct < 3) return '<span class="m-change">≈ same</span>';
+       const up = change > 0, good = opts.neutral ? '' : (up ? ' up' : ' down');
+       return `<span class="m-change${good}">${up ? '▲' : '▼'} ${pct}%</span>`;
+     }
+
+     // ---- the numbers
+     function cardioSessionsFor(key, weightFor) {
+       const out = [];
+       Object.keys(workoutDataByDate || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= todayStr()).sort().forEach(date => {
+         cardioEntriesFor(date).forEach(x => {
+           if (x.key !== key) return;
+           const e = x.entry, calories = Number(e.calories) || 0;
+           if (calories <= 0) return;
+           const minutes = mNum(e.m), steps = mNum(e.steps), lbs = mNum(e.w) || weightFor(date);
+           const rate = key === 'hiking' ? (steps ? calories / steps * 1000 : null) : (minutes ? calories / minutes : null);
+           const effort = key !== 'hiking' && rate && lbs ? rate * 200 / (3.5 * (lbs / 2.2046)) : null; // METs
+           const incline = e.g !== undefined && e.g !== null && e.g !== '' && Number.isFinite(Number(e.g)) ? Number(e.g) : null;
+           out.push({ date, at: e.at || '', calories, minutes, steps, lbs, rate, effort, speed: mNum(e.s), incline });
+         });
+       });
+       return out;
+     }
+     function liftSessionsFor(name) {
+       const out = [];
+       Object.keys(weightLiftedByDate || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= todayStr()).sort().forEach(date => {
+         const sets = Object.values(weightLiftedByDate[date] || {}).filter(e => e && e.workoutName === name && mNum(e.weight) && mNum(e.reps));
+         if (!sets.length) return;
+         let best = null, heaviest = 0, volume = 0, reps = 0;
+         sets.forEach(x => {
+           const w = Number(x.weight), r = Math.round(Number(x.reps));
+           const max = r === 1 ? w : w * (1 + r / 30);
+           if (!best || max > best.max) best = { max, w, r };
+           heaviest = Math.max(heaviest, w); volume += w * r; reps += r;
+         });
+         out.push({ date, max: best.max, best, heaviest, volume, reps, sets: sets.length });
+       });
+       return out;
+     }
+     function liftNames() {
+       const last = {};
+       Object.keys(weightLiftedByDate || {}).forEach(d => Object.values(weightLiftedByDate[d] || {}).forEach(e => {
+         if (e && e.workoutName && mNum(e.weight) && mNum(e.reps) && (!last[e.workoutName] || d > last[e.workoutName])) last[e.workoutName] = d;
+       }));
+       return Object.keys(last).sort((a, b) => last[b].localeCompare(last[a]) || a.localeCompare(b));
+     }
+     // Totals for the days from..to (inclusive).
+     function metricsWindow(from, to) {
+       const t = { days: 0, calories: 0, minutes: 0, sets: 0, volume: 0 };
+       const workoutDays = new Set(workoutDayList());
+       for (let d = from; d <= to; d = shiftDay(d, 1)) {
+         if (workoutDays.has(d)) t.days += 1;
+         t.calories += Number((activityByDate || {})[d]) || 0;
+         cardioEntriesFor(d).forEach(x => { t.minutes += mNum(x.entry.m) || 0; });
+         Object.values((weightLiftedByDate || {})[d] || {}).forEach(e => { if (e && mNum(e.reps)) { t.sets += 1; t.volume += (mNum(e.weight) || 0) * Number(e.reps); } });
+       }
+       return t;
+     }
+     // A straight line through the weigh-ins of the last `days` days: pounds per week (needs 3 weigh-ins over 7+ days).
+     function weightTrend(days) {
+       const from = shiftDay(todayStr(), -days);
+       const pts = Object.keys(weightByDate || {}).filter(d => d >= from && d <= todayStr() && Number(weightByDate[d]) > 0).sort()
+         .map(d => { const [y, m, day] = d.split('-').map(Number); return { x: new Date(y, m - 1, day).getTime() / 864e5, y: Number(weightByDate[d]) }; });
+       if (pts.length < 3 || pts[pts.length - 1].x - pts[0].x < 7) return null;
+       const mx = mAvg(pts.map(p => p.x)), my = mAvg(pts.map(p => p.y));
+       const den = pts.reduce((t, p) => t + (p.x - mx) ** 2, 0);
+       return den ? pts.reduce((t, p) => t + (p.x - mx) * (p.y - my), 0) / den * 7 : null;
+     }
+
+     // ---- the cards
+     function metricsCardHtml(cc, id, title, subtitle, body) {
+       return `<section class="${cc} metrics-card" data-metrics-card="${id}"><div class="metrics-head"><h2>${title}</h2>` +
+         (subtitle ? `<p class="chart-subtitle">${subtitle}</p>` : '') + `</div>${body}</section>`;
+     }
+     function metricsStat(label, value, unit, pill) {
+       return `<div class="metrics-stat"><span class="m-label">${label}</span><span class="m-value">${value}${unit ? ` <span class="m-unit">${unit}</span>` : ''}</span>${pill ? `<div class="m-change-row">${pill}</div>` : ''}</div>`;
+     }
+     function metricsSeg(name, options, active) {
+       return `<div class="seg metrics-views" role="group" aria-label="What the chart shows" data-metrics-seg="${name}">` +
+         options.map(o => `<button type="button" class="seg-btn${o === active ? ' active' : ''}" data-value="${o}" aria-pressed="${o === active}">${METRICS_VIEW_NAMES[o]}</button>`).join('') + '</div>';
+     }
+     function glanceHtml(cc) {
+       const today = todayStr();
+       const now = metricsWindow(shiftDay(today, -27), today), before = metricsWindow(shiftDay(today, -55), shiftDay(today, -28));
+       const ch = (a, b) => b > 0 ? (a - b) / b : null;
+       const tile = (label, a, b, unit, digits = 0) => metricsStat(label, mFmt(a / 4, digits), unit, changePill(ch(a, b), { newer: a > 0 && !b }));
+       const body = (now.days || before.days)
+         ? `<div class="metrics-big">${tile('Workout days', now.days, before.days, 'a week', 1)}${tile('Workout calories', now.calories, before.calories, 'a week')}` +
+           `${tile('Cardio time', now.minutes, before.minutes, 'min a week')}${tile('Lifting sets', now.sets, before.sets, 'a week', 1)}</div>` +
+           '<p class="metrics-note">Weekly averages over the last 4 weeks. The arrows compare them with the 4 weeks before.</p>'
+         : '<div class="metrics-empty">No workouts in the last 8 weeks yet. Log cardio or a lifting set and your weekly numbers show here.</div>';
+       return metricsCardHtml(cc, 'glance', 'At a glance', 'The last 4 weeks', body);
+     }
+     function cardioMetricsHtml(cc, weightFor) {
+       const cutoff = metricsCutoff();
+       const all = {};
+       Object.keys(CARDIO).forEach(k => { const list = cardioSessionsFor(k, weightFor); if (list.length) all[k] = list; });
+       const keys = Object.keys(all).sort((a, b) => all[b][all[b].length - 1].date.localeCompare(all[a][all[a].length - 1].date));
+       if (!keys.length) return metricsCardHtml(cc, 'cardio', 'Cardio intensity', 'How hard you work on each machine',
+         '<div class="metrics-empty">No cardio logged yet. Log a workout on the Activity tab and its calories per minute show here.</div>');
+       if (!all[METRICS.cardio]) METRICS.cardio = keys[0];
+       const key = METRICS.cardio, item = cardioItem(key);
+       const views = METRICS_CARDIO_VIEWS[key] || ['rate'];
+       if (!views.includes(METRICS.cardioView)) METRICS.cardioView = 'rate';
+       const list = all[key].filter(x => x.date >= cutoff);
+       let html = `<div class="metrics-picks" role="group" aria-label="Cardio workout">` + keys.map(k =>
+         `<button type="button" class="chip" data-metrics-cardio="${k}" aria-pressed="${k === key}">${mealEsc(cardioItem(k).name)}</button>`).join('') + '</div>';
+       if (!list.length) return metricsCardHtml(cc, 'cardio', 'Cardio intensity', 'How hard you work on each machine',
+         html + `<div class="metrics-empty">No ${mealEsc(item.name)} sessions in this time range. Pick a longer range above.</div>`);
+       const hiking = key === 'hiking', N = 5;
+       const rate = metricsCompare(list.map(x => x.rate), N), effort = hiking ? null : metricsCompare(list.map(x => x.effort), N);
+       const rateUnit = hiking ? 'cal per 1,000 steps' : 'cal/min';
+       html += '<div class="metrics-big">' +
+         metricsStat(hiking ? 'Calories per 1,000 steps' : 'Calories per minute', rate ? mFmt(rate.recent, 1) : '—', '', changePill(rate && rate.change)) +
+         (hiking ? metricsStat('Steps per hike', mFmt(mAvg(list.slice(-N).map(x => x.steps).filter(Boolean))), '', '')
+           : metricsStat('Effort', effort ? mFmt(effort.recent, 1) : '—', 'MET', changePill(effort && effort.change))) + '</div>';
+       const k = rate ? rate.k : 0;
+       let verdict = '', cls = '';
+       if (rate && rate.change !== null) {
+         const pct = Math.round(Math.abs(rate.change) * 100);
+         if (pct < 3) verdict = `Steady: about the same ${hiking ? 'calories per 1,000 steps' : 'calories per minute'} as your ${k} sessions before.`;
+         else if (rate.change > 0) { cls = 'up'; verdict = `Working harder: ${pct}% more ${hiking ? 'calories per 1,000 steps' : 'calories per minute'} than your ${k} sessions before.`; }
+         else { cls = 'down'; verdict = `Easier lately: ${pct}% fewer ${hiking ? 'calories per 1,000 steps' : 'calories per minute'} than your ${k} sessions before.`; }
+         if (effort && effort.change !== null && rate.change < -0.03 && effort.change > -0.03) verdict += ' For your weight, your effort held up: the drop comes from weighing less.';
+       } else verdict = `Log ${Math.max(1, 4 - list.length)} more ${mealEsc(item.name)} session${4 - list.length === 1 ? '' : 's'} to compare recent with earlier.`;
+       html += `<p class="metrics-verdict ${cls}" data-metrics-verdict>${verdict}</p>`;
+       html += metricsSeg('cardioView', views, METRICS.cardioView) + '<div class="metrics-chart"><canvas data-metrics-chart="cardio" aria-label="Chart of each session"></canvas></div>';
+       const minutes = list.map(x => x.minutes).filter(Boolean), best = list.reduce((b, x) => (x.rate && (!b || x.rate > b.rate) ? x : b), null);
+       html += '<div class="metrics-mini">' +
+         `<div><span class="m-label">Sessions</span><span class="m-value">${list.length}</span></div>` +
+         (hiking ? `<div><span class="m-label">Total steps</span><span class="m-value">${mFmt(list.reduce((t, x) => t + (x.steps || 0), 0))}</span></div>`
+           : `<div><span class="m-label">Total time</span><span class="m-value">${minutes.length ? mFmt(minutes.reduce((t, x) => t + x, 0) / 60, 1) + ' h' : '—'}</span></div>`) +
+         `<div><span class="m-label">Best</span><span class="m-value">${best ? `${mFmt(best.rate, 1)} ${rateUnit}, ${mDateLabel(best.date)}` : '—'}</span></div>` +
+         (hiking ? `<div><span class="m-label">Calories</span><span class="m-value">${mFmt(list.reduce((t, x) => t + x.calories, 0))}</span></div>`
+           : `<div><span class="m-label">Average session</span><span class="m-value">${minutes.length ? mFmt(mAvg(minutes)) + ' min' : '—'}</span></div>`) + '</div>';
+       html += `<p class="metrics-note">The big numbers are the average of your last ${k || Math.min(N, list.length)} session${(k || list.length) === 1 ? '' : 's'}; the arrows compare them with the ${k || N} before.</p>`;
+       if (!hiking) html += '<p class="metrics-note">Effort is calories per minute for your body weight (in METs; sitting still is 1). If you lose weight you burn fewer calories doing the same thing, so Effort shows whether you are really working harder.</p>';
+       if (key === 'elliptical') html += '<p class="metrics-note">Elliptical calories are the ones you typed in from the machine.</p>';
+       METRICS._cardio = { list, key, rateUnit };
+       return metricsCardHtml(cc, 'cardio', 'Cardio intensity', 'How hard you work on each machine', html);
+     }
+     function strengthMetricsHtml(cc) {
+       const names = liftNames();
+       if (!names.length) return metricsCardHtml(cc, 'strength', 'Strength', 'Are you getting stronger?',
+         '<div class="metrics-empty">No lifting sets logged yet. Log sets (weight and reps) on the Activity tab and your strength trend shows here.</div>');
+       if (!names.includes(METRICS.lift)) METRICS.lift = names[0];
+       const name = METRICS.lift, cutoff = metricsCutoff();
+       const list = liftSessionsFor(name).filter(x => x.date >= cutoff);
+       let html = `<div class="metrics-picks" role="group" aria-label="Lift">` + names.map(n =>
+         `<button type="button" class="chip" data-metrics-lift="${mealEsc(n)}" aria-pressed="${n === name}">${mealEsc(n)}</button>`).join('') + '</div>';
+       if (!list.length) return metricsCardHtml(cc, 'strength', 'Strength', 'Are you getting stronger?',
+         html + `<div class="metrics-empty">No ${mealEsc(name)} sets in this time range. Pick a longer range above.</div>`);
+       const N = 3, max = metricsCompare(list.map(x => x.max), N), heavy = metricsCompare(list.map(x => x.heaviest), N);
+       html += '<div class="metrics-big">' + metricsStat('Estimated max', mFmt(max.recent), 'lb', changePill(max.change)) +
+         metricsStat('Heaviest set', mFmt(heavy.recent), 'lb', changePill(heavy.change)) + '</div>';
+       let verdict = '', cls = '';
+       if (max.change !== null) {
+         const pct = Math.round(Math.abs(max.change) * 100);
+         if (pct < 3) verdict = `Holding steady at ${mealEsc(name)}: your estimated max is about the same as your ${max.k} sessions before.`;
+         else if (max.change > 0) { cls = 'up'; verdict = `Getting stronger at ${mealEsc(name)}: estimated max up ${pct}% on your ${max.k} sessions before.`; }
+         else { cls = 'down'; verdict = `Losing strength at ${mealEsc(name)}: estimated max down ${pct}% on your ${max.k} sessions before.`; }
+       } else verdict = `Log ${mealEsc(name)} on ${Math.max(1, 4 - list.length)} more day${4 - list.length === 1 ? '' : 's'} to compare recent with earlier.`;
+       html += `<p class="metrics-verdict ${cls}" data-metrics-verdict>${verdict}</p>`;
+       html += metricsSeg('liftView', ['max', 'heaviest', 'volume'], METRICS.liftView) + '<div class="metrics-chart"><canvas data-metrics-chart="strength" aria-label="Chart of each day you lifted"></canvas></div>';
+       const best = list.reduce((b, x) => (!b || x.max > b.max ? x : b), null);
+       html += '<div class="metrics-mini">' +
+         `<div><span class="m-label">Days lifted</span><span class="m-value">${list.length}</span></div>` +
+         `<div><span class="m-label">Best set</span><span class="m-value">${Number(best.best.w).toLocaleString(undefined, { maximumFractionDigits: 1 })} lb × ${best.best.r}, ${mDateLabel(best.date)}</span></div>` +
+         `<div><span class="m-label">Total reps</span><span class="m-value">${mFmt(list.reduce((t, x) => t + x.reps, 0))}</span></div>` +
+         `<div><span class="m-label">Last lifted</span><span class="m-value">${mealDayLabel(list[list.length - 1].date)}</span></div></div>`;
+       html += `<p class="metrics-note">Estimated max is the most you could likely lift once, worked out from your best set each day (weight × (1 + reps ÷ 30)). It's most accurate for sets of 1 to 10 reps. The big numbers average your last ${max.k} day${max.k === 1 ? '' : 's'} of ${mealEsc(name)}.</p>`;
+       html += '<p class="metrics-note">Volume is weight × reps added up over the day\'s sets.</p>';
+       METRICS._lift = { list, name };
+       return metricsCardHtml(cc, 'strength', 'Strength', 'Are you getting stronger?', html);
+     }
+     function bodyMetricsHtml(cc, weightFor) {
+       const dates = Object.keys(weightByDate || {}).filter(d => Number(weightByDate[d]) > 0 && d <= todayStr()).sort();
+       if (!dates.length) return metricsCardHtml(cc, 'body', 'Body weight', '', '<div class="metrics-empty">No weigh-ins yet. Log your weight on the Activity tab.</div>');
+       const now = Number(weightByDate[dates[dates.length - 1]]), first = Number(weightByDate[dates[0]]);
+       // The change over 30 days starts from the weigh-in on (or up to a week before) 30 days ago, else the first one after it.
+       const d30 = shiftDay(todayStr(), -30), past = dates.filter(d => d <= d30 && d >= shiftDay(d30, -7)), inside = dates.filter(d => d > d30);
+       const base = past.length ? past[past.length - 1] : inside.length > 1 ? inside[0] : null;
+       const ch30 = base ? now - Number(weightByDate[base]) : null;
+       const rate = weightTrend(30);
+       const lb = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${mFmt(Math.abs(n), 1)} lb`;
+       let trend = 'Not enough weigh-ins in the last 30 days to see a trend (3 or more, a week apart).';
+       if (rate !== null) trend = Math.abs(rate) < 0.1 ? 'Holding steady over the last 30 days.' : `${rate < 0 ? 'Losing' : 'Gaining'} about ${mFmt(Math.abs(rate), 1)} lb a week over the last 30 days.`;
+       const body = '<div class="metrics-big">' + metricsStat('Now', mFmt(now, 1), 'lb', '') +
+         metricsStat('Last 30 days', ch30 === null ? '—' : lb(ch30), '', '') + '</div>' +
+         `<p class="metrics-verdict">${trend}</p>` +
+         '<ul class="metrics-rows">' +
+         `<li><span>Since your first weigh-in (${mDateLabel(dates[0])})</span><span>${lb(now - first)}</span></li>` +
+         `<li><span>Lowest</span><span>${mFmt(Math.min(...dates.map(d => Number(weightByDate[d]))), 1)} lb</span></li>` +
+         `<li><span>Weigh-ins</span><span>${dates.length}</span></li></ul>`;
+       return metricsCardHtml(cc, 'body', 'Body weight', `Last weigh-in ${mealDayLabel(dates[dates.length - 1])}`, body);
+     }
+     function foodMetricsHtml(cc) {
+       const maint = makeMaintenanceLookup(), rows = [];
+       for (let i = 29; i >= 0; i--) rows.push(deficitDay(shiftDay(todayStr(), -i), maint));
+       const logged = rows.filter(r => r.logged);
+       if (!logged.length) return metricsCardHtml(cc, 'food', 'Food', 'The last 30 days', '<div class="metrics-empty">No food logged in the last 30 days. Log food on the Nutrition tab to see your averages.</div>');
+       const eaten = mAvg(logged.map(r => r.eaten)), deficit = mAvg(logged.map(r => r.deficit));
+       const perWeek = deficit * 7 / KCAL_PER_LB;
+       const body = '<div class="metrics-big">' + metricsStat('Eaten a day', mFmt(eaten), 'cal', '') +
+         metricsStat(deficit >= 0 ? 'Deficit a day' : 'Over a day', mFmt(Math.abs(deficit)), 'cal', '') + '</div>' +
+         `<p class="metrics-verdict">${Math.abs(perWeek) < 0.05 ? 'At this pace your weight would hold steady.' : `At this pace you'd ${perWeek > 0 ? 'lose' : 'gain'} about ${mFmt(Math.abs(perWeek), 1)} lb a week.`}</p>` +
+         `<ul class="metrics-rows"><li><span>Days with food logged</span><span>${logged.length} of 30</span></li>` +
+         `<li><span>Burned a day (body + workouts)</span><span>${mFmt(mAvg(logged.map(r => r.burned)))} cal</span></li></ul>` +
+         '<p class="metrics-note">Only days with food logged count, so a day you forgot to log doesn\'t look like a huge deficit.</p>';
+       return metricsCardHtml(cc, 'food', 'Food', 'The last 30 days', body);
+     }
+
+     // ---- charts
+     function metricsChart(canvas, points, label, unit, digits) {
+       const accent = cssVar('--accent-2') || '#60a5fa', muted = cssVar('--muted') || '#93a2b6';
+       const values = points.map(p => p.y);
+       return new Chart(canvas.getContext('2d'), {
+         type: 'line',
+         data: { labels: points.map(p => p.date), datasets: [
+           { label, data: values, borderColor: accent, backgroundColor: accent, pointRadius: points.length > 60 ? 2 : 3.5, pointHoverRadius: 6, cubicInterpolationMode: 'monotone', spanGaps: true }, // monotone: no bumps past the real values
+           ...(points.length > 2 ? [{ label: 'Average of 5', data: rollingAvg(values, 5), borderColor: muted, backgroundColor: muted, borderDash: [6, 5], borderWidth: 2, pointRadius: 0, pointHoverRadius: 0, cubicInterpolationMode: 'monotone', spanGaps: true }] : []),
+         ] },
+         options: {
+           responsive: true, maintainAspectRatio: false, animation: false,
+           interaction: { mode: 'index', intersect: false },
+           plugins: {
+             legend: { display: points.length > 2, position: 'bottom' },
+             tooltip: { callbacks: {
+               title: (items) => items.length ? mDateLabel(points[items[0].dataIndex].date, true) : '',
+               label: (item) => item.raw === null ? null : `${item.dataset.label}: ${mFmt(item.raw, digits)} ${unit}`,
+             } },
+           },
+           scales: { y: { beginAtZero: false, grace: '8%', ticks: { callback: (v) => mFmt(v, digits) } } },
+         },
+       });
+     }
+     function drawMetricsCharts(root) {
+       const c = root.querySelector('[data-metrics-chart="cardio"]');
+       if (c && METRICS._cardio) {
+         const { list, rateUnit } = METRICS._cardio, v = METRICS.cardioView;
+         const spec = { rate: ['Calories per ' + (rateUnit === 'cal/min' ? 'minute' : '1,000 steps'), rateUnit, 1], effort: ['Effort', 'MET', 1], minutes: ['Minutes', 'min', 0],
+           speed: ['Speed', 'mph', 1], incline: ['Incline', '%', 1], steps: ['Steps', 'steps', 0] }[v];
+         METRICS.charts.push(metricsChart(c, list.map(x => ({ date: x.date, y: x[v] === null || x[v] === undefined ? null : +x[v].toFixed(2) })), spec[0], spec[1], spec[2]));
+       }
+       const s = root.querySelector('[data-metrics-chart="strength"]');
+       if (s && METRICS._lift) {
+         const v = METRICS.liftView;
+         const spec = { max: ['Estimated max', 'lb', 0], heaviest: ['Heaviest set', 'lb', 1], volume: ['Volume', 'lb', 0] }[v];
+         METRICS.charts.push(metricsChart(s, METRICS._lift.list.map(x => ({ date: x.date, y: +x[v].toFixed(1) })), spec[0], spec[1], spec[2]));
+       }
+     }
+
+     // ---- render (only what's on screen; the rest waits until it's shown)
+     function metricsRootShown(root) {
+       if (root.closest('.desktop-container')) { const d = root.closest('.desktop-container'); return getComputedStyle(d).display !== 'none'; }
+       return typeof currentSlide !== 'undefined' && currentSlide === 2 && getComputedStyle(root.closest('.mobile-container') || root).display !== 'none';
+     }
+     function renderMetrics(force) {
+       if (!METRICS || !currentUser) return;
+       const roots = [...document.querySelectorAll('[data-metrics-root]')].filter(metricsRootShown);
+       if (!roots.length) return;
+       METRICS.charts.forEach(ch => { try { ch.destroy(); } catch (e) {} });
+       METRICS.charts = [];
+       const weightFor = makeWeightLookup();
+       roots.forEach(root => {
+         const cc = root.dataset.cardClass || 'card';
+         const range = `<div class="seg metrics-range" role="group" aria-label="Time range" data-metrics-seg="range">` +
+           [['30', '30 days'], ['90', '90 days'], ['365', '1 year'], ['all', 'All']].map(([v, t]) =>
+             `<button type="button" class="seg-btn${METRICS.range === v ? ' active' : ''}" data-value="${v}" aria-pressed="${METRICS.range === v}">${t}</button>`).join('') + '</div>';
+         const scrollY = root.closest('.mobile-slide') ? root.closest('.mobile-slide').scrollTop : null;
+         root.innerHTML = metricsCardHtml(cc, 'intro', 'Metrics', 'Trends from everything you\'ve logged', range +
+             '<p class="metrics-note">The time range is for the Cardio and Strength cards.</p>') +
+           glanceHtml(cc) + cardioMetricsHtml(cc, weightFor) + strengthMetricsHtml(cc) + bodyMetricsHtml(cc, weightFor) + foodMetricsHtml(cc);
+         drawMetricsCharts(root);
+         if (scrollY !== null) root.closest('.mobile-slide').scrollTop = scrollY;
+       });
+       METRICS.dirty = false;
+     }
+     function metricsDataChanged() {
+       METRICS.dirty = true;
+       renderMetrics();
+     }
+     // One listener per root (the HTML inside is replaced on every render).
+     document.querySelectorAll('[data-metrics-root]').forEach(root => {
+       root.addEventListener('click', (e) => {
+         const seg = e.target.closest('[data-metrics-seg] [data-value]');
+         if (seg) {
+           const which = seg.closest('[data-metrics-seg]').dataset.metricsSeg, v = seg.dataset.value;
+           if (which === 'range') { METRICS.range = v; try { localStorage.setItem('metricsRange', v); } catch (err) {} }
+           else METRICS[which] = v;
+           renderMetrics();
+           return;
+         }
+         const cardio = e.target.closest('[data-metrics-cardio]');
+         if (cardio) { METRICS.cardio = cardio.dataset.metricsCardio; renderMetrics(); return; }
+         const lift = e.target.closest('[data-metrics-lift]');
+         if (lift) { METRICS.lift = lift.dataset.metricsLift; renderMetrics(); }
+       });
+     });
+     window.addEventListener('resize', () => { if (METRICS.dirty) renderMetrics(); });
 
      // ===== Grocery List (under Calorie Deficit) =====
      // Things to buy, each with a picture: an uploaded photo or an image link (the same picture store as workouts and

@@ -161,7 +161,7 @@ const STUB = `
     await page.click('.mobile-indicator:nth-child(2)');
     await page.waitForTimeout(400);
     check('Nutrition tab shows its screen and title', await page.evaluate(() => document.getElementById('mobile-slide-2').classList.contains('active') && document.getElementById('mobileTitle').textContent === 'Nutrition'));
-    await page.click('.mobile-indicator:nth-child(3)');
+    await page.click('.mobile-indicator:nth-child(4)');
     await page.waitForTimeout(400);
     check('Profile tab shows the email', (await page.textContent('#profileEmail')) === 'tester@example.com');
     await page.click('.mobile-indicator:nth-child(1)');
