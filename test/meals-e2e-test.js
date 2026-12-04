@@ -259,6 +259,10 @@ function makePng(w, h, variant = 0) {
     await page.fill('#mealEditDate', dates[1]);
     await page.click('#mealEditSave');
     await page.waitForFunction(() => /Yesterday/.test(document.getElementById('mealDetailWhen').textContent));
+    check('moving the meal keeps its local time on the new date', await page.evaluate(([id, yesterday, original]) => {
+      const moved = new Date(MEALS.list.find(m => m.id === id).eatenAt);
+      return dateToLocalString(moved) === yesterday && mealTime(moved) === mealTime(original);
+    }, [row.id, dates[1], row.eaten_at]));
     await page.click('#closeMealDetail');
     check('changing only the date removes the meal from today', !(await page.locator(`${card} [data-meal-id="${row.id}"]`).count()));
     await page.click(`${card} [data-meals-prev]`);

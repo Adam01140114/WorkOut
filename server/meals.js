@@ -428,8 +428,17 @@ function createMeals({ db, dataDir, log, ApiError, readJson, send, analyze }) {
         sets.push('title = ?'); args.push(t);
       }
       if (body.date !== undefined) {
-        if (!DATE.test(String(body.date))) throw new ApiError(400, 'invalid-argument', 'That date doesn\'t look right.');
-        sets.push('date = ?'); args.push(String(body.date));
+        const date = String(body.date);
+        const parsed = new Date(date + 'T12:00:00Z');
+        if (!DATE.test(date) || Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(date + 'T')) {
+          throw new ApiError(400, 'invalid-argument', 'That date doesn\'t look right.');
+        }
+        sets.push('date = ?'); args.push(date);
+        if (body.eatenAt !== undefined) {
+          const eatenAt = new Date(String(body.eatenAt));
+          if (Number.isNaN(eatenAt.getTime())) throw new ApiError(400, 'invalid-argument', 'That meal time doesn\'t look right.');
+          sets.push('eaten_at = ?'); args.push(eatenAt.toISOString());
+        }
       }
       if (sets.length) db.prepare(`UPDATE meals SET ${sets.join(', ')} WHERE id = ? AND uid = ?`).run(...args, id, s.uid);
       return send(res, 200, { meal: view(SQL.get.get(id, s.uid)) });

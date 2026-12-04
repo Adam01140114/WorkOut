@@ -8063,7 +8063,7 @@
        const total = computeFoodCaloriesForDate(day);
        const { logged, maintenance, deficit } = deficitDay(day, makeMaintenanceLookup());
        const balance = logged && maintenance > 0 ? Math.round(deficit) : null;
-       const key = JSON.stringify([on, day, todayStr(), total, balance, list.map(m => [m.id, m.status, m.calories, m.title]), saved.map(f => [f.name, f.quantity, f.totalCalories])]);
+       const key = JSON.stringify([on, day, todayStr(), total, balance, list.map(m => [m.id, m.status, m.calories, m.title, m.eatenAt]), saved.map(f => [f.name, f.quantity, f.totalCalories])]);
        if (key === mealsRenderKey) return;
        mealsRenderKey = key;
        const waiting = list.filter(m => m.status === 'waiting').length;
@@ -8291,6 +8291,7 @@
        MEALS.open = id;
        mealDetailPhotoN = 1;
        document.getElementById('mealDetailStatus').innerHTML = '';
+       setMealAgain(false);
        setMealEditing(m.status === 'failed'); // a photo Claude couldn't read opens straight into typing the calories
        fillMealDetail(true);
        document.getElementById('mealDetailModal').classList.remove('hidden');
@@ -8447,7 +8448,15 @@
        date.max = todayStr();
        if (!date.reportValidity()) return;
        const body = {};
-       if (date.value !== m.date) body.date = date.value;
+       if (date.value !== m.date) {
+         body.date = date.value;
+         const [year, month, day] = body.date.split('-').map(Number);
+         const eatenAt = new Date(m.eatenAt);
+         if (!Number.isNaN(eatenAt.getTime())) {
+           eatenAt.setFullYear(year, month - 1, day);
+           body.eatenAt = eatenAt.toISOString();
+         }
+       }
        const name = document.getElementById('mealEditName').value.trim();
        if (name && name !== m.title) body.title = name;
        const items = rows.map(r => ({ name: r.name, amount: r.amount, calories: Math.round(Number(r.calories)) }));
