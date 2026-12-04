@@ -9,6 +9,19 @@ https://platnms-mac-mini.tail7f705f.ts.net/workout/ (the owner's Mac over Tailsc
 The whole app is `index.html`. `script.js` is an old copy of the app's code and is not loaded by any page.
 The two links keep separate data: an account on one is not on the other (except the one-time copy below).
 
+## Running locally on Windows with automatic updates
+
+From a Git clone of this repository, run `node server/run-local.js` with Node 22.13+, npm, Git and tar on your PATH.
+Open http://127.0.0.1:7791/ and keep the launcher running. Press Ctrl+C to stop it.
+
+The launcher checks GitHub's `origin/main` at startup and once per minute. It stages each newer commit and its
+dependencies before restarting the local server. Reload any open browser tabs after an update. If an update
+cannot start, the launcher restarts the previous version. Local branches and working files stay in place.
+
+The local database and photos stay in `%LOCALAPPDATA%\WorkOut\data`. Set `DATA_DIR` before launching if
+you already keep your local data in a different folder. GitHub Pages and the local server run the same app
+code from `main`, with separate accounts and data.
+
 ## Running on the Mac (the Tailscale link)
 
 `server/server.js` (Node 22.13+, no packages; launchd `com.workout.site`, 127.0.0.1:7791, Funnel path `/workout`)

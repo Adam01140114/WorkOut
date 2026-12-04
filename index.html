@@ -409,6 +409,9 @@
     .meals-total strong{font-size:26px;line-height:1.1;font-weight:800;color:var(--accent-strong);letter-spacing:-.015em}
     .meals-total .meals-total-label{color:var(--accent-strong);font-weight:650;font-size:15px}
     .meals-total .meals-sub{flex-basis:100%;color:var(--muted);font-size:13px}
+    .meals-balance{flex-basis:100%;margin-top:4px;font-size:13px;font-weight:700;color:var(--text)}
+    [data-meals-balance="under"]{box-shadow:inset 0 0 0 2px var(--c-under)}
+    [data-meals-balance="over"]{box-shadow:inset 0 0 0 2px var(--c-over)}
     .meals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     button.meal-tile{position:relative;display:block;width:100%;min-height:0;margin:0;padding:0;border-radius:var(--r-md);overflow:hidden;
       background:var(--surface-2);border:1px solid var(--border);color:var(--text);text-align:left;font-weight:inherit;box-shadow:none}
@@ -629,6 +632,7 @@
     .desktop-container .card .metrics-picks > button,.desktop-container .card .seg > button{display:block;margin:0}
     .meal-comment{margin-top:10px;color:var(--muted);font-size:13px}
     .meal-comment:empty{display:none}
+    [data-meals-card]{touch-action:pan-y pinch-zoom}
     .meal-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
     .meal-detail-actions .chip.danger{color:var(--danger)}
 
@@ -1547,7 +1551,7 @@
            </div>
            <div class="field">
              <label class="label" for="logMealDate">Day</label>
-             <input id="logMealDate" type="date" />
+             <input id="logMealDate" type="date" required />
            </div>
            <button class="primary" type="button" id="logMealSubmit">Log meal</button>
          </div>
@@ -1681,6 +1685,10 @@
              <label class="label" for="mealEditName">Name</label>
              <input id="mealEditName" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Chicken burrito bowl" />
            </div>
+           <div class="field">
+             <label class="label" for="mealEditDate">Day</label>
+             <input id="mealEditDate" type="date" required />
+           </div>
            <div class="label" id="mealEditItemsLabel">Ingredients</div>
            <div class="meal-edit-items" id="mealEditItems" role="list" aria-labelledby="mealEditItemsLabel"></div>
            <button class="chip meal-edit-add" type="button" id="mealEditAdd">+ Add ingredient</button>
@@ -1740,6 +1748,10 @@
          <div class="field">
            <label class="label" for="logFoodQuantity">Quantity (servings)</label>
            <input id="logFoodQuantity" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="1" value="1" />
+         </div>
+         <div class="field">
+           <label class="label" for="logFoodDate">Day</label>
+           <input id="logFoodDate" type="date" required />
          </div>
          <div class="result" id="logFoodResult">
            <div class="math" id="logFoodCalcDisplay">Total: 0 calories</div>
@@ -3879,8 +3891,9 @@
        resetMobileContainer();
      }
 
-     function showMobileFoodMenu() {
+     function showMobileFoodMenu(day) {
        const mobileFoodModal = document.getElementById('mobileFoodModal');
+       mobileFoodModal.dataset.day = day;
        mobileFoodModal.classList.remove('hidden');
        mobileFoodModal.style.zIndex = '2000';
      }
@@ -3932,6 +3945,9 @@
        modal.dataset.calories = String(food.calories || 0);
        document.getElementById('logFoodSubtitle').textContent = food.name;
        setModalIcon('logFoodIcon', food, '🍽️');
+       const date = document.getElementById('logFoodDate');
+       date.value = document.getElementById('mobileFoodModal').dataset.day || todayStr();
+       date.max = todayStr();
        document.getElementById('logFoodQuantity').value = '1';
        updateLogFoodCalcDisplay();
      }
@@ -5605,7 +5621,7 @@
        if (e.target.tagName === 'BUTTON' || e.target.closest('button') || 
            e.target.tagName === 'INPUT' || e.target.closest('input') ||
            e.target.tagName === 'SELECT' || e.target.closest('select') ||
-           e.target.closest('.modal-overlay')) {
+           e.target.closest('.modal-overlay, [data-meals-card]')) {
          return;
        }
        
@@ -7614,21 +7630,24 @@
        }
        
        const totalCalories = Math.round(perServing * quantity);
-       const today = todayStr();
-       if (!foodDataByDate[today]) foodDataByDate[today] = {};
+       const date = document.getElementById('logFoodDate');
+       date.max = todayStr();
+       if (!date.reportValidity()) return;
+       const day = date.value;
+       if (!foodDataByDate[day]) foodDataByDate[day] = {};
        
        const key = name.toLowerCase().replace(/\s+/g, '_');
-       const existing = foodDataByDate[today][key];
+       const existing = foodDataByDate[day][key];
        if (existing) {
          const newQty = (Number(existing.quantity) || 0) + quantity;
-         foodDataByDate[today][key] = {
+         foodDataByDate[day][key] = {
            name,
            calories: perServing,
            quantity: newQty,
            totalCalories: Math.round(perServing * newQty)
          };
        } else {
-         foodDataByDate[today][key] = {
+         foodDataByDate[day][key] = {
            name,
            calories: perServing,
            quantity,
@@ -7636,6 +7655,7 @@
          };
        }
        
+       MEALS.day = day;
        saveUserData();
        updateCharts();
        document.getElementById('logFoodCalcDisplay').textContent = `Logged: ${totalCalories} calories (${quantity} x ${perServing})`;
@@ -8041,7 +8061,9 @@
        const list = on ? MEALS.list.filter(m => m.date === day).sort((a, b) => String(a.eatenAt).localeCompare(String(b.eatenAt))) : [];
        const saved = Object.values((foodDataByDate && foodDataByDate[day]) || {});
        const total = computeFoodCaloriesForDate(day);
-       const key = JSON.stringify([on, day, todayStr(), total, list.map(m => [m.id, m.status, m.calories, m.title]), saved.map(f => [f.name, f.quantity, f.totalCalories])]);
+       const { logged, maintenance, deficit } = deficitDay(day, makeMaintenanceLookup());
+       const balance = logged && maintenance > 0 ? Math.round(deficit) : null;
+       const key = JSON.stringify([on, day, todayStr(), total, balance, list.map(m => [m.id, m.status, m.calories, m.title]), saved.map(f => [f.name, f.quantity, f.totalCalories])]);
        if (key === mealsRenderKey) return;
        mealsRenderKey = key;
        const waiting = list.filter(m => m.status === 'waiting').length;
@@ -8054,8 +8076,12 @@
          card.querySelector('[data-meals-subtitle]').textContent = on ? 'Photos of what you ate, with Claude\'s calories' : 'What you ate each day';
          card.querySelector('[data-meals-day]').textContent = mealDayLabel(day);
          card.querySelector('[data-meals-next]').disabled = day >= todayStr();
+         card.dataset.mealsBalance = balance === null || balance === 0 ? 'neutral' : balance > 0 ? 'under' : 'over';
+         const balanceLabel = balance === 0 ? 'At maintenance' :
+           `${fmtKcal(balance)} calories ${balance > 0 ? 'under' : 'over'} maintenance`;
          card.querySelector('[data-meals-total]').innerHTML =
-           `<strong>${total.toLocaleString()}</strong><span class="meals-total-label">calories eaten</span><span class="meals-sub">${mealEsc(sub)}</span>`;
+           `<strong>${total.toLocaleString()}</strong><span class="meals-total-label">calories eaten</span><span class="meals-sub">${mealEsc(sub)}</span>` +
+           (balance === null ? '' : `<span class="meals-balance">${balanceLabel}${isToday ? ' so far' : ''}</span>`);
          const grid = card.querySelector('[data-meals-grid]');
          grid.innerHTML = list.length ? list.map(mealTileHtml).join('') :
            (on || !saved.length) ? `<div class="meals-empty">${!isToday ? (on ? 'No meal photos on this day.' : 'No food logged on this day.')
@@ -8068,11 +8094,29 @@
          }).join('') : '';
        });
      }
+     function moveMealsDay(offset) {
+       const day = shiftDay(MEALS.day || todayStr(), offset);
+       if (day > todayStr()) return;
+       MEALS.day = day;
+       renderMeals();
+     }
      document.querySelectorAll('[data-meals-card]').forEach(card => {
-       card.querySelector('[data-meals-prev]').addEventListener('click', () => { MEALS.day = shiftDay(MEALS.day || todayStr(), -1); renderMeals(); });
-       card.querySelector('[data-meals-next]').addEventListener('click', () => {
-         const next = shiftDay(MEALS.day || todayStr(), 1);
-         if (next <= todayStr()) { MEALS.day = next; renderMeals(); }
+       card.querySelector('[data-meals-prev]').addEventListener('click', () => moveMealsDay(-1));
+       card.querySelector('[data-meals-next]').addEventListener('click', () => moveMealsDay(1));
+       let start = null;
+       card.addEventListener('touchstart', (e) => {
+         start = e.touches.length === 1 ? e.touches[0] : null;
+       }, { passive: true });
+       card.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+       card.addEventListener('touchend', (e) => {
+         const origin = start;
+         start = null;
+         const end = e.changedTouches[0];
+         if (!origin || !end || end.identifier !== origin.identifier || e.touches.length) return;
+         const dx = end.clientX - origin.clientX, dy = end.clientY - origin.clientY;
+         if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+         if (e.cancelable) e.preventDefault(); // A swipe starting on a meal or button must not also tap it.
+         moveMealsDay(dx < 0 ? -1 : 1);
        });
        card.querySelector('[data-meals-log]').addEventListener('click', () => openLogFood());
        card.querySelector('[data-meals-grid]').addEventListener('click', (e) => {
@@ -8085,11 +8129,12 @@
      var MEAL_MAX_PHOTOS = 6; // the server's LIMITS.maxPhotos
      var MEAL_ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
      function openLogFood() {
-       if (!mealsOn()) { showMobileFoodMenu(); return; }
+       const day = MEALS.day || todayStr();
+       if (!mealsOn()) { showMobileFoodMenu(day); return; }
        mealsPending = [];
        document.getElementById('logMealNote').value = '';
        const date = document.getElementById('logMealDate');
-       date.value = todayStr(); date.max = todayStr();
+       date.value = day; date.max = todayStr();
        document.getElementById('logMealSubmit').disabled = false;
        setLogMealStatus('');
        showLogMealStep();
@@ -8203,8 +8248,10 @@
      async function submitLogMeal() {
        if (!mealsPending || !mealsPending.length) return;
        const btn = document.getElementById('logMealSubmit');
-       const date = document.getElementById('logMealDate').value || todayStr();
-       if (date > todayStr()) { setLogMealStatus('Pick today or an earlier day.', 'error'); return; }
+       const dateField = document.getElementById('logMealDate');
+       dateField.max = todayStr();
+       if (!dateField.reportValidity()) return;
+       const date = dateField.value;
        btn.disabled = true;
        const n = mealsPending.length;
        setLogMealStatus(n > 1 ? `Saving your ${n} photos on the Mac…` : 'Saving your photo on the Mac…', 'busy');
@@ -8230,7 +8277,11 @@
      document.getElementById('logMealSubmit').addEventListener('click', submitLogMeal);
      document.getElementById('logMealNote').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitLogMeal(); } });
      document.getElementById('closeLogMeal').addEventListener('click', hideLogMeal);
-     document.getElementById('logMealSavedFood').addEventListener('click', () => { hideLogMeal(); showMobileFoodMenu(); });
+     document.getElementById('logMealSavedFood').addEventListener('click', () => {
+       const day = document.getElementById('logMealDate').value;
+       hideLogMeal();
+       showMobileFoodMenu(day);
+     });
 
      // ---- One meal: its photos, the name, ingredients and calories Claude found; edit them, analyze again, delete
      var mealDetailPhotoN = 1, mealEditing = false;
@@ -8317,10 +8368,13 @@
        mealEditing = !!on;
        document.getElementById('mealEdit').classList.toggle('hidden', !mealEditing);
        document.getElementById('mealDetailRead').classList.toggle('hidden', mealEditing);
-       document.getElementById('mealDetailEdit').classList.toggle('hidden', mealEditing);
+       updateMealDetailActions();
      }
      function fillMealEdit(m) {
        document.getElementById('mealEditName').value = m.title || '';
+       const date = document.getElementById('mealEditDate');
+       date.value = m.date;
+       date.max = todayStr();
        const items = Array.isArray(m.items) ? m.items : [];
        renderMealEditRows(items.map(it => ({ name: it.name || '', amount: it.amount || '', calories: it.calories ?? '' })));
        document.getElementById('mealEditTotal').value = m.status === 'done' && !items.length ? String(m.calories ?? '') : '';
@@ -8389,7 +8443,11 @@
          if (!r.name) { setMealDetailStatus(`Ingredient ${i + 1} needs a name.`, 'error'); return; }
          if (r.calories === '' || !Number.isFinite(n) || n < 0 || n > 10000) { setMealDetailStatus(`Enter calories from 0 to 10,000 for ${r.name}.`, 'error'); return; }
        }
+       const date = document.getElementById('mealEditDate');
+       date.max = todayStr();
+       if (!date.reportValidity()) return;
        const body = {};
+       if (date.value !== m.date) body.date = date.value;
        const name = document.getElementById('mealEditName').value.trim();
        if (name && name !== m.title) body.title = name;
        const items = rows.map(r => ({ name: r.name, amount: r.amount, calories: Math.round(Number(r.calories)) }));
@@ -8401,7 +8459,7 @@
            if (!Number.isFinite(n) || n < 0 || n > 20000) { setMealDetailStatus('Enter calories from 0 to 20,000.', 'error'); return; }
            if (m.status !== 'done' || Math.round(n) !== m.calories || body.items) body.calories = Math.round(n);
          } else if (m.status === 'done' && body.items) { setMealDetailStatus('Type the total calories, or add the ingredients.', 'error'); return; }
-         else if (m.status !== 'done' && !body.title) { setMealDetailStatus('Type the calories, or add the ingredients.', 'error'); return; }
+         else if (m.status !== 'done' && !body.title && !body.date) { setMealDetailStatus('Type the calories, or add the ingredients.', 'error'); return; }
        }
        if (!Object.keys(body).length) { setMealEditing(false); fillMealDetail(); setMealDetailStatus(''); return; }
        const btn = document.getElementById('mealEditSave');
@@ -8421,8 +8479,13 @@
      var mealAgainPending = null; // new photos [{full, thumb}] while the panel is open
      function setMealAgain(on) {
        document.getElementById('mealAgain').classList.toggle('hidden', !on);
-       document.getElementById('mealDetailActions').classList.toggle('hidden', !!on);
+       updateMealDetailActions();
        if (!on) mealAgainPending = null;
+     }
+     function updateMealDetailActions() {
+       const analyzingAgain = !document.getElementById('mealAgain').classList.contains('hidden');
+       document.getElementById('mealDetailActions').classList.toggle('hidden', mealEditing || analyzingAgain);
+       document.getElementById('closeMealDetail').parentElement.classList.toggle('hidden', mealEditing);
      }
      function renderMealAgainPhotos() {
        const m = MEALS.list.find(x => x.id === MEALS.open);

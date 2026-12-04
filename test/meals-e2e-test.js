@@ -90,6 +90,28 @@ function makePng(w, h, variant = 0) {
       await page.evaluate(() => { const c = [...document.querySelectorAll('#mobile-slide-2 .m-card h2')].map(h => h.textContent); return c.indexOf('Calorie Deficit') === c.indexOf('Grocery List') - 1; }));
     check('empty day: says how to start', /Nothing logged yet today/.test(await page.textContent(`${card} [data-meals-grid]`)));
 
+    const browserInput = await ctx.newCDPSession(page);
+    const cardTitle = page.locator(`${card} h2`);
+    await cardTitle.scrollIntoViewIfNeeded();
+    const titleBox = await cardTitle.boundingBox();
+    const swipe = async (dx) => {
+      const x = dx < 0 ? 265 : 105, y = Math.round(titleBox.y + titleBox.height / 2);
+      await browserInput.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await browserInput.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] });
+      await browserInput.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await swipe(-110);
+    check('swipe left goes to yesterday and keeps Nutrition active',
+      (await page.textContent(`${card} [data-meals-day]`)) === 'Yesterday' && await page.isVisible(card));
+    await page.click(`${card} [data-meals-log]`);
+    check('Log food opened from yesterday defaults to that day',
+      await page.inputValue('#logMealDate') === await page.evaluate(() => shiftDay(todayStr(), -1)));
+    await page.click('#closeLogMeal');
+    await swipe(110);
+    await swipe(110);
+    check('swipe right goes to today and stops there',
+      (await page.textContent(`${card} [data-meals-day]`)) === 'Today' && await page.isDisabled(`${card} [data-meals-next]`));
+
     // ---- Log food: the photo screen
     await page.click(`${card} [data-meals-log]`);
     await page.waitForSelector('#logMealModal:not(.hidden)');
@@ -155,7 +177,7 @@ function makePng(w, h, variant = 0) {
     // ---- Claude's answer arrives (the page checks back by itself)
     await page.waitForFunction((c) => /640 calories/.test(document.querySelector(c + ' .meal-tile').textContent), card, { timeout: 15000 });
     check('Claude\'s calories appear on the photo by themselves', true);
-    check('the day total counts it (1 meal, however many photos)', (await page.textContent(`${card} [data-meals-total]`)) === '640calories eaten1 meal', await page.textContent(`${card} [data-meals-total]`));
+    check('the day total counts it (1 meal, however many photos)', (await page.textContent(`${card} [data-meals-total]`)) .startsWith('640calories eaten1 meal'), await page.textContent(`${card} [data-meals-total]`));
     check('and so does food eaten everywhere (Calorie Deficit)', await page.evaluate(() => computeFoodCaloriesForDate(todayStr()) === 640 && deficitDay(todayStr(), makeMaintenanceLookup()).logged === true));
     await shot(page, '06-phone-meals-card');
 
@@ -222,6 +244,32 @@ function makePng(w, h, variant = 0) {
     check('Cancel leaves it as it was', /545/.test(await page.textContent('#mealDetailCalories')) && !(await visible(page, 'mealEdit')));
     await page.click('#closeMealDetail');
 
+    await page.click(`${card} [data-meal-id="${row.id}"]`);
+    await page.click('#mealDetailEdit');
+    const dates = await page.evaluate(() => [todayStr(), shiftDay(todayStr(), -1)]);
+    check('edit starts on the meal date and hides Analyze again, Delete meal and Close',
+      await page.inputValue('#mealEditDate') === dates[0] &&
+      !(await visible(page, 'mealDetailAgain')) && !(await visible(page, 'mealDetailDelete')) && !(await visible(page, 'closeMealDetail')));
+    await page.fill('#mealEditDate', dates[1]);
+    await page.click('#mealEditCancel');
+    check('cancel keeps the original date and restores the detail buttons',
+      /Today/.test(await page.textContent('#mealDetailWhen')) && await visible(page, 'mealDetailAgain') &&
+      await visible(page, 'mealDetailDelete') && await visible(page, 'closeMealDetail'));
+    await page.click('#mealDetailEdit');
+    await page.fill('#mealEditDate', dates[1]);
+    await page.click('#mealEditSave');
+    await page.waitForFunction(() => /Yesterday/.test(document.getElementById('mealDetailWhen').textContent));
+    await page.click('#closeMealDetail');
+    check('changing only the date removes the meal from today', !(await page.locator(`${card} [data-meal-id="${row.id}"]`).count()));
+    await page.click(`${card} [data-meals-prev]`);
+    await page.click(`${card} [data-meal-id="${row.id}"]`);
+    await page.click('#mealDetailEdit');
+    await page.fill('#mealEditDate', dates[0]);
+    await page.click('#mealEditSave');
+    await page.waitForFunction(() => /Today/.test(document.getElementById('mealDetailWhen').textContent));
+    await page.click('#closeMealDetail');
+    await page.click(`${card} [data-meals-next]`);
+
     // ---- older meals (one photo, no "amount", or no ingredients at all) and a photo Claude couldn't read
     const raw = new DatabaseSync(path.join(DATA, 'workout.db'));
     const twoDaysAgo = await page.evaluate(() => shiftDay(todayStr(), -2));
@@ -256,8 +304,8 @@ function makePng(w, h, variant = 0) {
     check('typing a total there still works', true);
     await page.click('#closeMealDetail');
     await page.click(`${card} [data-meal-id="dddddddddddddddddddddddd"]`);
-    check('a photo Claude couldn\'t read opens ready to type the calories, with "Analyze again"', await visible(page, 'mealEdit') && await visible(page, 'mealEditTotalField') &&
-      /too dark/.test(await page.textContent('#mealDetailCalories')) && await page.isVisible('#mealDetailAgain') && !(await page.isVisible('#mealDetailEdit')));
+    check('a photo Claude couldn\'t read opens ready to type the calories, with read actions hidden', await visible(page, 'mealEdit') && await visible(page, 'mealEditTotalField') &&
+      /too dark/.test(await page.textContent('#mealDetailCalories')) && !(await page.isVisible('#mealDetailAgain')) && !(await page.isVisible('#closeMealDetail')));
     await shot(page, '14-phone-failed');
     await page.click('#mealEditAdd');
     await page.fill('#mealEditItems .meal-edit-row:nth-child(1) .ing-name', 'Cheese pizza');
@@ -273,6 +321,30 @@ function makePng(w, h, variant = 0) {
     // ---- saved foods still count and show under the photos
     await page.evaluate(() => { foodDataByDate[todayStr()] = { tacos: { name: 'Tacos', calories: 300, quantity: 2, totalCalories: 600 } }; updateCharts(); });
     check('saved foods show as "Also logged" and add to the total', /Tacos × 2/.test(await page.textContent(`${card} [data-meals-other]`)) && /1,145/.test(await page.textContent(`${card} [data-meals-total]`)));
+
+    const savedActivity = await page.evaluate(() => {
+      const day = todayStr(), previous = activityByDate[day];
+      activityByDate[day] = 2000;
+      updateCharts();
+      return previous ?? null;
+    });
+    check('logged day shows a deficit and a green-card state', /under maintenance/.test(await page.textContent(`${card} .meals-balance`)) &&
+      await page.getAttribute(card, 'data-meals-balance') === 'under');
+    const savedBmr = await page.evaluate(() => {
+      const day = todayStr(), previous = basalByDate[day];
+      activityByDate[day] = 0;
+      basalByDate[day] = 1000;
+      renderMeals();
+      return previous ?? null;
+    });
+    check('calorie balance updates when only calories burned change', /145 calories over maintenance/.test(await page.textContent(`${card} .meals-balance`)) &&
+      await page.getAttribute(card, 'data-meals-balance') === 'over');
+    await page.evaluate(([activity, maintenance]) => {
+      const day = todayStr();
+      if (activity === null) delete activityByDate[day]; else activityByDate[day] = activity;
+      if (maintenance === null) delete basalByDate[day]; else basalByDate[day] = maintenance;
+      renderMeals();
+    }, [savedActivity, savedBmr]);
 
     // ---- other days
     await page.click(`${card} [data-meals-prev]`);
@@ -349,6 +421,19 @@ function makePng(w, h, variant = 0) {
       (await page.textContent(`${card} [data-meals-title]`)) === 'Food' && /Nothing logged yet today/.test(await page.textContent(card)) && !(await page.$('#mobileFoodChart')));
     await page.click(`${card} [data-meals-log]`);
     check('...and its Log food opens the saved-foods menu', await visible(page, 'mobileFoodModal') && !(await visible(page, 'logMealModal')));
+    await page.evaluate(() => {
+      hideMobileFoodMenu();
+      customFoods.TestFood = { name: 'TestFood', calories: 120 };
+      updateFoodMenu();
+    });
+    await page.click(`${card} [data-meals-prev]`);
+    await page.click(`${card} [data-meals-log]`);
+    await page.click('#mobileOpenCustom_TestFood');
+    const yesterday = await page.evaluate(() => shiftDay(todayStr(), -1));
+    check('saved foods also default to the day viewed', await page.inputValue('#logFoodDate') === yesterday);
+    await page.click('#logFoodSubmit');
+    check('saved food calories go to yesterday', await page.evaluate(day =>
+      foodDataByDate[day]?.testfood?.totalCalories === 120 && !foodDataByDate[todayStr()]?.testfood, yesterday));
     check('no page errors (other account)', page.__errors.length === 0, page.__errors);
     await ctx.close();
   } catch (e) {
